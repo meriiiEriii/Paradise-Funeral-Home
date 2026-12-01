@@ -18,6 +18,7 @@ class PaymentsScreen extends StatefulWidget {
 }
 
 class _PaymentsScreenState extends State<PaymentsScreen> {
+  final Set<String> _expandedIds = {};
   bool _busy = false;
 
   @override
@@ -171,149 +172,173 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final scheme = theme.colorScheme;
     final palette = AppPalette.of(context);
     final isFull = request.kind == 'full';
+    final expanded = _expandedIds.contains(request.id);
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.09),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.payments_rounded,
-                    size: 20,
-                    color: scheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.customerName.isEmpty
-                            ? request.customerId
-                            : request.customerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        request.customerId,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: palette.muted,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.brandSoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: scheme.primary.withValues(alpha: 0.2),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => setState(() {
+          if (expanded) {
+            _expandedIds.remove(request.id);
+          } else {
+            _expandedIds.add(request.id);
+          }
+        }),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
-                  child: Text(
-                    _paymentKindLabel(request),
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    child: Icon(
+                      Icons.payments_rounded,
+                      size: 20,
                       color: scheme.primary,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              formatPeso(request.amount),
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontFamily: 'Lora',
-                fontWeight: FontWeight.w700,
-                color: scheme.primary,
-              ),
-            ),
-            if (request.note.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                request.note,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.muted,
-                  height: 1.4,
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline_rounded,
-                  size: 14,
-                  color: palette.muted,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    request.requestedByEmail.isEmpty
-                        ? 'Requested by staff'
-                        : 'Requested by ${request.requestedByEmail}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          request.customerName.isEmpty
+                              ? request.customerId
+                              : request.customerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          request.customerId,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.brandSoft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: scheme.primary.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Text(
+                      _paymentKindLabel(request),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 160),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 20,
                       color: palette.muted,
                     ),
                   ),
-                ),
+                ],
+              ),
+              if (expanded) ...[
+                const SizedBox(height: 14),
                 Text(
-                  _formatDateTime(request.requestedAt),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.muted,
+                  formatPeso(request.amount),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontFamily: 'Lora',
+                    fontWeight: FontWeight.w700,
+                    color: scheme.primary,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _rejectPayment(request),
-                  icon: const Icon(Icons.close_rounded, size: 17),
-                  label: const Text('Reject'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: palette.danger,
+                if (request.note.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    request.note,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: palette.muted,
+                      height: 1.4,
+                    ),
                   ),
+                ],
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.person_outline_rounded,
+                      size: 14,
+                      color: palette.muted,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        request.requestedByEmail.isEmpty
+                            ? 'Requested by staff'
+                            : 'Requested by ${request.requestedByEmail}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: palette.muted,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _formatDateTime(request.requestedAt),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                ElevatedButton.icon(
-                  onPressed: _busy ? null : () => _approvePayment(request),
-                  icon: const Icon(Icons.check_rounded, size: 17),
-                  label: Text(isFull ? 'Approve full payment' : 'Approve partial payment'),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _rejectPayment(request),
+                      icon: const Icon(Icons.close_rounded, size: 17),
+                      label: const Text('Reject'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.danger,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      onPressed: _busy ? null : () => _approvePayment(request),
+                      icon: const Icon(Icons.check_rounded, size: 17),
+                      label: Text(
+                        isFull ? 'Approve full payment' : 'Approve partial payment',
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
-
   String _formatDateTime(DateTime date) {
     const months = [
       'Jan',

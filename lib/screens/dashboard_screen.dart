@@ -642,7 +642,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: palette.border),
       ),
@@ -660,7 +660,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   children: [
                     Icon(icon, size: 15, color: palette.muted),
                     const SizedBox(width: 6),
-                    Text(itemLabel, style: theme.textTheme.bodySmall),
+                    Text(
+                      itemLabel,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -685,7 +690,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
       decoration: BoxDecoration(
-        color: selected ? palette.brandSoft : Colors.white,
+        color: selected ? palette.brandSoft : theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: selected
@@ -712,7 +717,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         : palette.muted,
                   ),
                   const SizedBox(width: 6),
-                  Text(label, style: theme.textTheme.bodySmall),
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: selected
+                          ? Theme.of(context).colorScheme.primary
+                          : theme.colorScheme.onSurface,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
                 ],
               ),
             ),

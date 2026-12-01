@@ -396,11 +396,14 @@ service cloud.firestore {
         && request.resource.data.readBy.size() == 0
         && (
           request.resource.data.audienceRole == 'admin'
+          || (request.resource.data.type == 'customerAdded'
+            && request.resource.data.audienceRole == 'staff')
           || request.resource.data.recipientUid is string
         )
         && (
           (
             request.resource.data.type == 'paymentCompleted'
+            && request.resource.data.audienceRole == 'admin'
             && getAfter(customerPath(request.resource.data.customerId)).data.amountPaidCentavos >= getAfter(customerPath(request.resource.data.customerId)).data.totalDueCentavos
           ) || (
             request.resource.data.type == 'discountRequested'

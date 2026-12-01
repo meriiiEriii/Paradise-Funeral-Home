@@ -124,25 +124,31 @@ class FirestoreCustomerRepository implements CustomerRepository {
   }
 
   /// Notifies the other role about a newly registered customer.
+  ///
+  /// Non-fatal: a failed announcement never blocks the customer creation.
   Future<void> _announceNewCustomer(
     Customer created, {
     required User actor,
   }) async {
-    final role = await _roleFor(actor.uid);
-    await _run(() {
-      return _notifications.doc().set(
-            _notificationData(
-              user: actor,
-              type: AppNotificationType.customerAdded,
-              title: 'New customer added',
-              message:
-                  '${created.name} (${created.id}) was registered by '
-                  '${actor.email ?? 'a user'}.',
-              customerId: created.id,
-              audienceRole: role == 'admin' ? 'staff' : 'admin',
-            ),
-          );
-    });
+    try {
+      final role = await _roleFor(actor.uid);
+      await _run(() {
+        return _notifications.doc().set(
+              _notificationData(
+                user: actor,
+                type: AppNotificationType.customerAdded,
+                title: 'New customer added',
+                message:
+                    '${created.name} (${created.id}) was registered by '
+                    '${actor.email ?? 'a user'}.',
+                customerId: created.id,
+                audienceRole: role == 'admin' ? 'staff' : 'admin',
+              ),
+            );
+      });
+    } catch (_) {
+      // The customer was created; the announcement is best-effort.
+    }
   }
 
   @override
