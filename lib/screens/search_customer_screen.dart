@@ -18,9 +18,21 @@ class SearchCustomerScreen extends StatefulWidget {
 
 class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
   final _searchCtrl = TextEditingController();
+  final _addressCtrl = TextEditingController();
+  String _addressQuery = '';
+  String _statusFilter = 'all';
+  DateTime? _dateAddedFilter;
   List<Customer> _results = [];
   bool _sortAscending = true;
   int? _sortColumnIndex;
+
+  bool get _hasActiveFilters =>
+      _addressQuery.isNotEmpty ||
+      _statusFilter != 'all' ||
+      _dateAddedFilter != null;
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   void initState() {
@@ -33,8 +45,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
 
   void _onStoreChanged() {
     setState(() {
-      _results = widget.store.searchAllCustomers(_searchCtrl.text);
-      _applySort(_results);
+      _applyFilters();
     });
   }
 
@@ -42,14 +53,37 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
   void dispose() {
     widget.store.removeListener(_onStoreChanged);
     _searchCtrl.dispose();
+    _addressCtrl.dispose();
     super.dispose();
   }
 
   void _search(String query) {
     setState(() {
-      _results = widget.store.searchAllCustomers(query);
-      _applySort(_results);
+      _applyFilters();
     });
+  }
+
+  void _applyFilters() {
+    final customers = widget.store.searchAllCustomers(_searchCtrl.text).where(
+      (c) {
+        if (_statusFilter != 'all' && c.accountStatus.name != _statusFilter) {
+          return false;
+        }
+        if (_addressQuery.isNotEmpty &&
+            !c.address.toLowerCase().contains(
+              _addressQuery.toLowerCase(),
+            )) {
+          return false;
+        }
+        if (_dateAddedFilter != null &&
+            !_sameDay(c.dateAdded, _dateAddedFilter!)) {
+          return false;
+        }
+        return true;
+      },
+    ).toList();
+    _applySort(customers);
+    _results = customers;
   }
 
   void _applySort(List<Customer> customers) {
@@ -100,6 +134,9 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+
     return Column(
       children: [
         Padding(
@@ -111,9 +148,189 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
             ),
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Center(child: _buildFilterRow(theme: theme, palette: palette)),
+        ),
         Expanded(child: _buildResults()),
       ],
     );
+  }
+
+  Widget _buildFilterRow({
+    required ThemeData theme,
+    required AppPalette palette,
+  }) {
+    Future<void> pickDate() async {
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: _dateAddedFilter ?? DateTime.now(),
+        firstDate: DateTime(2020),
+        lastDate: DateTime(2035),
+      );
+      if (picked == null) return;
+      setState(() => _dateAddedFilter = picked);
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1120),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          SizedBox(
+            width: 190,
+            child: TextField(
+              controller: _addressCtrl,
+              style: theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                hintText: 'Filter by place/address',
+                prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 12,
+                ),
+                suffixIcon: _addressQuery.isNotEmpty
+                    ? IconButton(
+                        tooltip: 'Clear address filter',
+                        icon: const Icon(Icons.close_rounded, size: 16),
+                        onPressed: () {
+                          _addressCtrl.clear();
+                          setState(() => _addressQuery = '');
+                        },
+                      )
+                    : null,
+              ),
+              onChanged: (v) => setState(() => _addressQuery = v),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: palette.border),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: _statusFilter,
+                isDense: true,
+                borderRadius: BorderRadius.circular(10),
+                items: const [
+                  DropdownMenuItem(value: 'all', child: Text('All statuses')),
+                  DropdownMenuItem(value: 'active', child: Text('Active')),
+                  DropdownMenuItem(value: 'delayed', child: Text('Delayed')),
+                  DropdownMenuItem(value: 'paid', child: Text('Paid')),
+                  DropdownMenuItem(
+                    value: 'completed',
+                    child: Text('Completed'),
+                  ),
+                ],
+                onChanged: (selected) {
+                  if (selected != null) {
+                    setState(() => _statusFilter = selected);
+                  }
+                },
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
+            decoration: BoxDecoration(
+              color: _dateAddedFilter != null
+                  ? palette.brandSoft
+                  : theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: _dateAddedFilter != null
+                    ? theme.colorScheme.primary.withValues(alpha: 0.4)
+                    : palette.border,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: pickDate,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 9,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.event_outlined,
+                          size: 15,
+                          color: _dateAddedFilter != null
+                              ? theme.colorScheme.primary
+                              : palette.muted,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _dateAddedFilter == null
+                              ? 'Date added'
+                              : 'Added ${_formatDate(_dateAddedFilter!)}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: _dateAddedFilter != null
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurface,
+                            fontWeight: _dateAddedFilter != null
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_dateAddedFilter != null)
+                  IconButton(
+                    tooltip: 'Clear',
+                    icon: const Icon(Icons.close_rounded, size: 15),
+                    onPressed: () => setState(() => _dateAddedFilter = null),
+                  ),
+              ],
+            ),
+          ),
+          if (_hasActiveFilters)
+            TextButton.icon(
+              onPressed: () {
+                _addressCtrl.clear();
+                setState(() {
+                  _addressQuery = '';
+                  _statusFilter = 'all';
+                  _dateAddedFilter = null;
+                });
+              },
+              icon: const Icon(Icons.restart_alt_rounded, size: 17),
+              label: const Text('Clear filters'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
   Widget _buildSearchHero() {

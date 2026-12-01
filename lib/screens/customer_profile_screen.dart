@@ -1,4 +1,5 @@
-import '../utils/formatters.dart' show formatPeso;
+import '../utils/formatters.dart' show capitalizeSentences, formatPeso;
+import '../utils/validators.dart' show validateContactNumber;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -36,6 +37,16 @@ class CustomerProfileScreen extends StatefulWidget {
 }
 
 class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
+  bool _editing = false;
+  final _editNameCtrl = TextEditingController();
+  final _editAddressCtrl = TextEditingController();
+  final _editContactCtrl = TextEditingController();
+  final _editPackageCtrl = TextEditingController();
+  final _editRemarksCtrl = TextEditingController();
+  DateTime? _editDueDate;
+  bool _saving = false;
+  String? _editError;
+
   Customer get customer => widget.store.getCustomerById(widget.customerId)!;
 
   @override
@@ -51,7 +62,114 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   @override
   void dispose() {
     widget.store.removeListener(_onStoreChanged);
+    _editNameCtrl.dispose();
+    _editAddressCtrl.dispose();
+    _editContactCtrl.dispose();
+    _editPackageCtrl.dispose();
+    _editRemarksCtrl.dispose();
     super.dispose();
+  }
+
+  void _startEditing() {
+    setState(() {
+      _editing = true;
+      _editError = null;
+      _editNameCtrl.text = customer.name;
+      _editAddressCtrl.text = customer.address;
+      _editContactCtrl.text = customer.contactNumber;
+      _editPackageCtrl.text = customer.package;
+      _editRemarksCtrl.text = customer.remarks;
+      _editDueDate = customer.dueDate;
+    });
+  }
+
+  void _cancelEditing() {
+    setState(() {
+      _editing = false;
+      _editError = null;
+    });
+  }
+
+  String _titleCase(String value) {
+    final trimmed = value.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (trimmed.isEmpty) return trimmed;
+    return trimmed
+        .split(' ')
+        .map(
+          (word) => word.isEmpty
+              ? word
+              : word[0].toUpperCase() + word.substring(1).toLowerCase(),
+        )
+        .join(' ');
+  }
+
+  Future<void> _saveEdits() async {
+    final name = _titleCase(_editNameCtrl.text);
+    final address = _titleCase(_editAddressCtrl.text);
+    final contact = _editContactCtrl.text.trim().replaceAll(RegExp(r'\D'), '');
+    final package = _titleCase(_editPackageCtrl.text);
+    final remarks = capitalizeSentences(_editRemarksCtrl.text);
+
+    if (name.isEmpty) {
+      setState(() => _editError = 'Name is required.');
+      return;
+    }
+    if (address.isEmpty) {
+      setState(() => _editError = 'Address is required.');
+      return;
+    }
+    final contactError = validateContactNumber(contact);
+    if (contactError != null) {
+      setState(() => _editError = contactError);
+      return;
+    }
+    if (package.isEmpty) {
+      setState(() => _editError = 'Package name is required.');
+      return;
+    }
+
+    setState(() {
+      _saving = true;
+      _editError = null;
+    });
+
+    try {
+      await widget.store.updateCustomer(
+        customer.copyWith(
+          name: name,
+          address: address,
+          contactNumber: contact,
+          package: package,
+          remarks: remarks,
+          dueDate: _editDueDate ?? customer.dueDate,
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _editing = false;
+        _saving = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Customer information updated.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _editError = error.toString();
+      });
+    }
+  }
+
+  Future<void> _pickDueDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _editDueDate ?? customer.dueDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked == null) return;
+    setState(() => _editDueDate = picked);
   }
 
   @override
@@ -71,6 +189,30 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       appBar: AppBar(
         title: const Text('Customer Profile'),
         actions: [
+          if (widget.isAdmin && !_editing)
+            IconButton(
+              tooltip: 'Edit customer',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _startEditing,
+            ),
+          if (_editing) ...[
+            IconButton(
+              tooltip: 'Cancel editing',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: _cancelEditing,
+            ),
+            IconButton(
+              tooltip: 'Save changes',
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.check_rounded),
+              onPressed: _saving ? null : _saveEdits,
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: AccountStatusBadge(status: customer.accountStatus),
@@ -275,6 +417,98 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   Widget _buildInfoCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+
+    if (_editing) {
+      return SectionCard(
+        title: 'Edit Customer Information',
+        icon: Icons.edit_rounded,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _editNameCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Name',
+                      prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: _pickDueDate,
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Due date',
+                        prefixIcon: Icon(
+                          Icons.date_range_outlined,
+                          size: 19,
+                        ),
+                      ),
+                      child: Text(_formatDate(_editDueDate ?? customer.dueDate)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _editAddressCtrl,
+              maxLines: 2,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Address',
+                prefixIcon: Icon(Icons.location_on_outlined, size: 19),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _editContactCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Contact number',
+                      hintText: '09171234567',
+                      prefixIcon: Icon(Icons.phone_outlined, size: 19),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _editPackageCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Package name',
+                      prefixIcon: Icon(Icons.inventory_2_outlined, size: 19),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (_editError != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _editError!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.danger,
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     final rows = [
       _infoRow(
         context,
@@ -857,9 +1091,24 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   Widget _buildRemarksCard(BuildContext context) {
-    if (customer.remarks.isEmpty) return const SizedBox.shrink();
+    if (customer.remarks.isEmpty && !_editing) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
+
+    if (_editing) {
+      return SectionCard(
+        title: 'Remarks',
+        icon: Icons.notes_outlined,
+        child: TextField(
+          controller: _editRemarksCtrl,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Internal notes (optional)',
+            alignLabelWithHint: true,
+          ),
+        ),
+      );
+    }
 
     return SectionCard(
       title: 'Remarks',

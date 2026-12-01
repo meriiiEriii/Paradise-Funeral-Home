@@ -18,7 +18,7 @@ class PaymentsScreen extends StatefulWidget {
 }
 
 class _PaymentsScreenState extends State<PaymentsScreen> {
-  final Set<String> _expandedIds = {};
+  String? _expandedId;
   bool _busy = false;
 
   @override
@@ -172,17 +172,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     final scheme = theme.colorScheme;
     final palette = AppPalette.of(context);
     final isFull = request.kind == 'full';
-    final expanded = _expandedIds.contains(request.id);
+    final expanded = _expandedId == request.id;
 
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: () => setState(() {
-          if (expanded) {
-            _expandedIds.remove(request.id);
-          } else {
-            _expandedIds.add(request.id);
-          }
+          // Opening one payment collapses the previously opened one.
+          _expandedId = expanded ? null : request.id;
         }),
         child: Padding(
           padding: const EdgeInsets.all(18),

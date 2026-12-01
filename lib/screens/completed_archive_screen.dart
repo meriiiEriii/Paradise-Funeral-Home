@@ -23,8 +23,6 @@ class CompletedArchiveScreen extends StatefulWidget {
 }
 
 class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
-  final Set<String> _expandedIds = {};
-
   @override
   void initState() {
     super.initState();
@@ -215,18 +213,11 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
   Widget _buildCompletedCard(Customer customer) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    final expanded = _expandedIds.contains(customer.id);
 
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => setState(() {
-          if (expanded) {
-            _expandedIds.remove(customer.id);
-          } else {
-            _expandedIds.add(customer.id);
-          }
-        }),
+        onTap: () => context.push('/customer/${customer.id}'),
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(
@@ -277,145 +268,57 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                     ),
                   ),
                   StatusBadge(status: customer.paymentStatus),
-                  const SizedBox(width: 4),
-                  AnimatedRotation(
-                    turns: expanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 160),
-                    child: Icon(
-                      Icons.expand_more_rounded,
-                      size: 20,
-                      color: palette.muted,
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: _detail(
+                      'Amount paid',
+                      formatPeso(customer.amountPaid),
+                      color: palette.success,
+                      bold: true,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _detail(
+                      'Completed',
+                      _formatDate(
+                        customer.lastPaymentDate ?? customer.dueDate,
+                      ),
                     ),
                   ),
                 ],
               ),
-              if (expanded) ...[
-                const SizedBox(height: 14),
-                Divider(height: 1, color: palette.border),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _detail('Contact', customer.contactNumber),
-                          const SizedBox(height: 6),
-                          _detail('Package', customer.package),
-                          const SizedBox(height: 6),
-                          _detail(
-                            'Date completed',
-                            _formatDate(
-                              customer.lastPaymentDate ?? customer.dueDate,
+              const SizedBox(height: 14),
+              if (widget.canEdit)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      try {
+                        await widget.store.restoreToActive(customer);
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${customer.name} restored to active accounts',
                             ),
+                            backgroundColor: const Color(0xFF1565C0),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _detail(
-                            'Total due',
-                            formatPeso(customer.totalDue),
-                            alignEnd: true,
-                          ),
-                          const SizedBox(height: 6),
-                          _detail(
-                            'Amount paid',
-                            formatPeso(customer.amountPaid),
-                            color: palette.success,
-                            bold: true,
-                            alignEnd: true,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (customer.remarks.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: palette.surfaceAlt,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: palette.border),
-                    ),
-                    child: Text(
-                      customer.remarks,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: palette.muted,
-                        fontSize: 11.5,
-                        fontStyle: FontStyle.italic,
-                        height: 1.4,
-                      ),
-                    ),
+                        );
+                      } catch (error) {
+                        messenger.showSnackBar(
+                          SnackBar(content: Text(error.toString())),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.restore_rounded, size: 16),
+                    label: const Text('Restore to active accounts'),
                   ),
-                ],
-                const SizedBox(height: 14),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final viewDetails = OutlinedButton.icon(
-                      onPressed: () => context.push('/customer/${customer.id}'),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('View Details'),
-                    );
-                    final restore = widget.canEdit
-                        ? OutlinedButton.icon(
-                            onPressed: () async {
-                              try {
-                                await widget.store.restoreToActive(customer);
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      '${customer.name} restored to active accounts',
-                                    ),
-                                    backgroundColor: const Color(0xFF1565C0),
-                                  ),
-                                );
-                              } catch (error) {
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(error.toString())),
-                                );
-                              }
-                            },
-                            icon: const Icon(Icons.restore_rounded, size: 16),
-                            label: const Text('Restore'),
-                          )
-                        : null;
-
-                    if (restore == null) {
-                      return SizedBox(
-                        width: double.infinity,
-                        child: viewDetails,
-                      );
-                    }
-                    if (constraints.maxWidth < 340) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          viewDetails,
-                          const SizedBox(height: 8),
-                          restore,
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: viewDetails),
-                        const SizedBox(width: 8),
-                        Expanded(child: restore),
-                      ],
-                    );
-                  },
                 ),
-              ],
             ],
           ),
         ),
