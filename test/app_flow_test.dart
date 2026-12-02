@@ -960,7 +960,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(find.text('Save this draft?'), findsOneWidget);
+      expect(find.text('Are you sure you want to exit?'), findsOneWidget);
 
       await tester.tap(find.text('Save to Drafts'));
       await tester.pumpAndSettle();

@@ -175,10 +175,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
           color: Theme.of(context).colorScheme.primary,
           size: 26,
         ),
-        title: const Text('Save this draft?'),
+        title: const Text('Are you sure you want to exit?'),
         content: const Text(
-          'Do you want to cancel this customer? You can save the '
-          'unfinished information to Drafts and finalize it later.',
+          'You can cancel to discard this customer, or save the unfinished '
+          'information to Drafts and finalize it later.',
         ),
         actions: [
           TextButton(

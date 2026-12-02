@@ -718,7 +718,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               onPressed: isDashboard
                   ? () => _scaffoldKey.currentState?.openDrawer()
-                  : () => context.go('/dashboard'),
+                  : _handleAppBarBack,
             ),
         title: Row(
           children: [
