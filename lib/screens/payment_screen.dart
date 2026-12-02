@@ -1,5 +1,6 @@
 import '../utils/formatters.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../models/customer.dart';
 import '../data/customer_store.dart';
@@ -93,7 +94,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Amount exceeds remaining balance (formatPeso(remaining))',
+            'Amount exceeds remaining balance (${formatPeso(remaining)})',
           ),
           backgroundColor: const Color(0xFFC62828),
         ),
@@ -129,6 +130,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
           backgroundColor: const Color(0xFF2E7D32),
         ),
       );
+      // When the page was opened from a customer profile, close it right
+      // away and return to the page behind the profile. The standalone
+      // Process Payment page stays open.
+      if (widget.customer != null && mounted && context.canPop()) {
+        context.pop(true);
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _isProcessing = false);
@@ -297,7 +304,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             const SizedBox(height: 7),
             _financeInfoRow(
               'Discount',
-              '-formatPeso(c.approvedDiscount)',
+              '-${formatPeso(c.approvedDiscount)}',
             ),
           ],
           const SizedBox(height: 7),
@@ -404,7 +411,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Remaining balance: formatPeso(c.remainingBalance)',
+                  'Remaining balance: ${formatPeso(c.remainingBalance)}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: palette.muted,
                     fontSize: 11.5,

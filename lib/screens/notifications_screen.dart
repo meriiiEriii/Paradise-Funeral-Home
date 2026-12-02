@@ -24,7 +24,6 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
-  String? _expandedId;
 
   @override
   void initState() {
@@ -130,7 +129,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     context.go('/paid');
   }
 
-  /// New-customer announcements open the customer's profile.
+  /// New-customer announcements and discount/payment decision results open
+  /// the customer's profile directly - for admin and staff alike.
   void _openCustomer(AppNotification notification) {
     _markReadQuietly(notification);
     if (widget.store.getCustomerById(notification.customerId) != null) {
@@ -146,22 +146,6 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not delete the notification: $error')),
       );
-    }
-  }
-
-  /// Expands or collapses a plain notification. Read state is left untouched
-  /// so the tile does not jump between the Unread/Read tabs.
-  void _toggle(AppNotification notification) {
-    final wasExpanded = _expandedId == notification.id;
-    setState(() {
-      _expandedId = wasExpanded ? null : notification.id;
-    });
-  }
-
-  void _openLinked(AppNotification notification) {
-    _markReadQuietly(notification);
-    if (widget.store.getCustomerById(notification.customerId) != null) {
-      _pushUnique('/customer/${notification.customerId}');
     }
   }
 
@@ -255,48 +239,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     final palette = AppPalette.of(context);
     final unread = !notification.isReadBy(widget.user);
     final config = _iconConfig(notification.type, palette);
-    final isStaffRequest =
-        notification.type == AppNotificationType.staffRegistered;
-    final isDiscountRequest =
-        notification.type == AppNotificationType.discountRequested;
-    final isPaymentCompleted =
-        notification.type == AppNotificationType.paymentCompleted;
-    final isCustomerAdded =
-        notification.type == AppNotificationType.customerAdded;
-    final isPaymentRequested =
-        notification.type == AppNotificationType.paymentRequested;
-    final isPaymentDecision = notification.type ==
-            AppNotificationType.paymentApproved ||
-        notification.type == AppNotificationType.paymentRejected;
-    final isDirectNav = isStaffRequest ||
-        isDiscountRequest ||
-        isPaymentCompleted ||
-        isCustomerAdded ||
-        isPaymentRequested ||
-        isPaymentDecision;
-    final expanded = !isDirectNav && _expandedId == notification.id;
 
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: isStaffRequest
-            ? () => _openStaffRequest(notification)
-            : isDiscountRequest
-            ? () => _openApprovals(notification)
-            : isPaymentRequested
-            ? () {
-                _markReadQuietly(notification);
-                context.go('/payments');
-              }
-            : isPaymentCompleted
-            ? () => _openPaid(notification)
-            : isCustomerAdded
-            ? () => _openCustomer(notification)
-            : isPaymentRequested
-            ? () => _openApprovals(notification)
-            : isPaymentDecision
-            ? () => _openCustomer(notification)
-            : () => _toggle(notification),
+        onTap: () => _openTarget(notification),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -411,38 +358,37 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       ),
                     ],
                   ),
-                ],
-              ),
-              if (expanded) ...[
-                const SizedBox(height: 12),
-                _buildExpandedInfo(notification),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () => _openLinked(notification),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                    label: const Text('View customer'),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+                 ],
+               ),
+             ],
+           ),
+         ),
+       ),
+     );
+   }
 
-  Widget _buildExpandedInfo(AppNotification notification) {
-    final theme = Theme.of(context);
-    final palette = AppPalette.of(context);
-    return Text(
-      'Tap "View customer" to review the account this notification is about.',
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: palette.muted,
-        fontSize: 11.5,
-      ),
-    );
+  /// Every notification type navigates straight to its destination page -
+  /// the same behavior in the admin and staff roles.
+  void _openTarget(AppNotification notification) {
+    switch (notification.type) {
+      case AppNotificationType.staffRegistered:
+        _openStaffRequest(notification);
+        break;
+      case AppNotificationType.discountRequested:
+      case AppNotificationType.paymentRequested:
+        _openApprovals(notification);
+        break;
+      case AppNotificationType.paymentCompleted:
+        _openPaid(notification);
+        break;
+      case AppNotificationType.discountApproved:
+      case AppNotificationType.discountRejected:
+      case AppNotificationType.paymentApproved:
+      case AppNotificationType.paymentRejected:
+      case AppNotificationType.customerAdded:
+        _openCustomer(notification);
+        break;
+    }
   }
 
   _NotificationIcon _iconConfig(

@@ -197,6 +197,13 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     if (choice == 'draft') {
       await _saveDraft();
       if (!mounted) return true;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.fixed,
+          content: Text('Customer saved to drafts successfully!'),
+          backgroundColor: Color(0xFF1565C0),
+        ),
+      );
       context.go('/dashboard');
       return true;
     }
@@ -443,6 +450,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.fixed,
           content: Text('Customer ${created.name} added successfully!'),
           backgroundColor: const Color(0xFF2E7D32),
         ),
@@ -527,64 +535,77 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     );
   }
 
+  /// Side-by-side fields on wide screens; stacked on phones so nothing is
+  /// squeezed into unreadable slivers.
+  Widget _stackOnNarrow(List<Widget> children) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 440) {
+          return Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(height: 14),
+                children[i],
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: children[i]),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildBasicInfo() {
     return SectionCard(
       title: 'Basic Information',
       icon: Icons.badge_outlined,
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildField(
-                  'First Name',
-                  _firstNameCtrl,
-                  Icons.person_outline_rounded,
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) => _autoCapitalize(_firstNameCtrl),
-                  validator: (v) =>
-                      (v?.trim().isEmpty ?? true) ? 'Required' : null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildField(
-                  'Last Name',
-                  _lastNameCtrl,
-                  Icons.person_outline_rounded,
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) => _autoCapitalize(_lastNameCtrl),
-                  validator: (v) =>
-                      (v?.trim().isEmpty ?? true) ? 'Required' : null,
-                ),
-              ),
-            ],
-          ),
+          _stackOnNarrow([
+            _buildField(
+              'First Name',
+              _firstNameCtrl,
+              Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => _autoCapitalize(_firstNameCtrl),
+              validator: (v) =>
+                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+            ),
+            _buildField(
+              'Last Name',
+              _lastNameCtrl,
+              Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => _autoCapitalize(_lastNameCtrl),
+              validator: (v) =>
+                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+            ),
+          ]),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _buildField(
-                  'Middle Name (optional)',
-                  _middleNameCtrl,
-                  Icons.person_outline_rounded,
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) => _autoCapitalize(_middleNameCtrl),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildField(
-                  'Suffix (optional)',
-                  _suffixCtrl,
-                  Icons.person_outline_rounded,
-                  hint: 'Jr., Sr., II',
-                  textCapitalization: TextCapitalization.characters,
-                  onChanged: (_) => _autoCapitalize(_suffixCtrl, allCaps: true),
-                ),
-              ),
-            ],
-          ),
+          _stackOnNarrow([
+            _buildField(
+              'Middle Name (optional)',
+              _middleNameCtrl,
+              Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) => _autoCapitalize(_middleNameCtrl),
+            ),
+            _buildField(
+              'Suffix (optional)',
+              _suffixCtrl,
+              Icons.person_outline_rounded,
+              hint: 'Jr., Sr., II',
+              textCapitalization: TextCapitalization.characters,
+              onChanged: (_) => _autoCapitalize(_suffixCtrl, allCaps: true),
+            ),
+          ]),
           const SizedBox(height: 14),
           _buildField(
             'Address',

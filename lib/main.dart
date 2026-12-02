@@ -584,7 +584,10 @@ class _HomeScreenState extends State<HomeScreen> {
       context.go('/dashboard');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Switched to the staff view.')),
+          const SnackBar(
+            behavior: SnackBarBehavior.fixed,
+            content: Text('Switched to the staff view.'),
+          ),
         );
       }
       return;
@@ -597,7 +600,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => _sidebarOpen = false);
     context.go('/dashboard');
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Administrator access granted.')),
+      const SnackBar(
+        behavior: SnackBarBehavior.fixed,
+        content: Text('Administrator access granted.'),
+      ),
     );
   }
 
@@ -667,8 +673,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final isDashboard = widget.currentRoute == 'dashboard';
 
     // Web-first layout: wide screens get a permanent sidebar; narrow screens
-    // keep the slide-in drawer.
+    // keep the slide-in drawer, and phone-sized screens also get a bottom
+    // navigation bar.
     final isWide = MediaQuery.of(context).size.width >= 1100;
+    final isPhone = MediaQuery.of(context).size.width < 700;
 
     final bodyContent = Container(
       decoration: BoxDecoration(
@@ -851,6 +859,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onToggleTheme: widget.onToggleTheme,
       ),
       body: bodyContent,
+      bottomNavigationBar: isPhone ? _buildPhoneNav() : null,
       floatingActionButton: _showFab
           ? FloatingActionButton.extended(
               onPressed: () => context.go('/add'),
@@ -859,6 +868,48 @@ class _HomeScreenState extends State<HomeScreen> {
               label: const Text('New Customer'),
             )
           : null,
+    );
+  }
+
+  /// Phone-sized screens get a thumb-friendly bottom bar. The drawer stays
+  /// available through the Menu tab, so nothing is lost on small screens.
+  Widget _buildPhoneNav() {
+    var currentIndex = 2;
+    if (widget.currentRoute == 'dashboard') {
+      currentIndex = 0;
+    } else if (widget.currentRoute == 'search') {
+      currentIndex = 1;
+    }
+    return BottomNavigationBar(
+      type: BottomNavigationBarType.fixed,
+      currentIndex: currentIndex,
+      onTap: (index) {
+        switch (index) {
+          case 0:
+            context.go('/dashboard');
+            break;
+          case 1:
+            context.go('/search');
+            break;
+          default:
+            setState(() => _sidebarOpen = false);
+            _scaffoldKey.currentState?.openDrawer();
+        }
+      },
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.dashboard_outlined),
+          label: 'Dashboard',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.people_outline_rounded),
+          label: 'Customers',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.menu_rounded),
+          label: 'Menu',
+        ),
+      ],
     );
   }
 }

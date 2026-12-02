@@ -8,6 +8,7 @@ import 'package:inventory/data/customer_store.dart';
 import 'package:inventory/main.dart';
 import 'package:inventory/models/app_notification.dart';
 import 'package:inventory/models/customer.dart';
+import 'package:inventory/models/customer_draft.dart';
 import 'package:inventory/models/package_template.dart';
 import 'package:inventory/utils/validators.dart';
 
@@ -1263,6 +1264,203 @@ void main() {
 
       expect(find.text('Administrator access'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Completed / Archive list', () {
+    testWidgets('renders the excel-style table with restore and delete '
+        'actions', (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0009',
+          name: 'Done Client',
+          cost: 1500,
+          paid: 1500,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      expect(find.text('Archived Accounts'), findsOneWidget);
+      expect(find.text('Done Client'), findsOneWidget);
+      // Status, Remarks, Due Date, Days Left, Paid and Balance are gone.
+      expect(find.text('STATUS'), findsNothing);
+      expect(find.text('REMARKS'), findsNothing);
+      expect(find.text('DUE DATE'), findsNothing);
+      expect(find.text('DAYS LEFT'), findsNothing);
+      expect(find.text('PAID'), findsNothing);
+      expect(find.text('BALANCE'), findsNothing);
+
+      // Restore asks for permission first.
+      await tester.tap(find.byTooltip('Restore to active accounts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Restore to active accounts?'), findsOneWidget);
+      await tester.tap(find.text('Restore').last);
+      await tester.pumpAndSettle();
+      expect(
+        store.getCustomerById('CUS-0009')!.accountStatus,
+        AccountStatus.active,
+      );
+    });
+
+    testWidgets('delete asks for permission and removes the record',
+        (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0010',
+          name: 'Gone Client',
+          cost: 800,
+          paid: 800,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      await tester.tap(find.byTooltip('Delete permanently'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete permanently?'), findsOneWidget);
+      expect(find.textContaining('erased permanently'), findsOneWidget);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(store.getCustomerById('CUS-0010'), isNull);
+    });
+  });
+
+  group('Payment closes the profile', () {
+    testWidgets('recording a payment from the profile returns to the list',
+        (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/search');
+
+      await tester.tap(find.text('Maria Santos').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Customer Profile'), findsOneWidget);
+
+      await tester.tap(find.text('Record Payment').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Payment Details'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), '500');
+      await tester.tap(find.text('Record Payment').last);
+      await tester.pumpAndSettle();
+
+      // Both the payment page and the profile are closed.
+      expect(find.text('Payment Details'), findsNothing);
+      expect(find.text('Customer Profile'), findsNothing);
+      expect(store.getCustomerById('CUS-0001')!.amountPaid, 1000);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Staff notifications navigate directly', () {
+    testWidgets('discount decisions open the customer profile without a '
+        'dropdown', (tester) async {
+      final store = _seedStore();
+      store.insertNotification(
+        AppNotification(
+          id: 'n1',
+          type: AppNotificationType.discountApproved,
+          title: 'Discount approved',
+          message: 'Your discount request was approved.',
+          recipientUid: staffUser.uid,
+          customerId: 'CUS-0001',
+          createdAt: DateTime.now(),
+        ),
+      );
+      await _pumpApp(
+        tester,
+        store,
+        initialLocation: '/notifications',
+        session: FakeAuthSession.staff(),
+      );
+
+      expect(find.text('Discount approved'), findsOneWidget);
+      expect(find.text('View customer'), findsNothing);
+
+      await tester.tap(find.text('Discount approved').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Customer Profile'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Drafts', () {
+    testWidgets('the whole draft card opens the New Customer page',
+        (tester) async {
+      final prefs = await AppPreferences.load();
+      await prefs.upsertDraft(
+        CustomerDraft(
+          id: 'D1',
+          firstName: 'Juan',
+          lastName: 'Dela Cruz',
+          items: [PackageItem(name: 'Casket', amount: 500)],
+          dueDate: DateTime.now().add(const Duration(days: 30)),
+          savedAt: DateTime.now(),
+        ),
+      );
+      await _pumpApp(
+        tester,
+        _seedStore(),
+        initialLocation: '/drafts',
+        preferences: prefs,
+      );
+
+      expect(find.text('Finalize'), findsNothing);
+      expect(find.text('Juan Dela Cruz'), findsOneWidget);
+
+      await tester.tap(find.text('Juan Dela Cruz'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('New Customer'), findsWidgets);
+      final nameField = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'First Name'),
+      );
+      expect(nameField.controller!.text, 'Juan');
+    });
+  });
+
+  group('Profile edit mode', () {
+    testWidgets('package items are editable and saved with the customer',
+        (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/customer/CUS-0001');
+
+      await tester.tap(find.byTooltip('Edit customer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Add Item'), findsOneWidget);
+      final amountField = find.widgetWithText(TextField, 'Amount');
+      expect(amountField, findsOneWidget);
+
+      await tester.enterText(amountField, '2500');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save changes'));
+      await tester.pumpAndSettle();
+
+      final updated = store.getCustomerById('CUS-0001')!;
+      expect(updated.totalPackageCost, 2500);
+      expect(updated.remainingBalance, 2000);
+    });
+
+    testWidgets('a total below the amount already paid is blocked',
+        (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/customer/CUS-0001');
+
+      await tester.tap(find.byTooltip('Edit customer'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(TextField, 'Amount'), '300');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Save changes'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('lower than the amount already paid'),
+          findsOneWidget);
+      expect(store.getCustomerById('CUS-0001')!.totalPackageCost, 2000);
     });
   });
 }

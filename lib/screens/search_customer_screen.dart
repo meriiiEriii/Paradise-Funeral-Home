@@ -337,33 +337,36 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                           child: DropdownButtonHideUnderline(
                             child: SizedBox(
                               width: compact ? 120 : 160,
-                              child: DropdownButton<String>(
-                                value: _statusFilter,
-                                isDense: true,
-                                isExpanded: true,
-                                borderRadius: BorderRadius.circular(10),
-                                items: const [
-                                  DropdownMenuItem(
-                                    value: 'all',
-                                    child: Text('All statuses'),
+                          child: DropdownButton<String>(
+                            value: _statusFilter,
+                            isDense: true,
+                            isExpanded: true,
+                            borderRadius: BorderRadius.circular(10),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                            items: [
+                              for (final entry in const [
+                                ('all', 'All statuses'),
+                                ('active', 'Active'),
+                                ('delayed', 'Delayed'),
+                                ('paid', 'Paid'),
+                                ('completed', 'Completed'),
+                              ])
+                                DropdownMenuItem(
+                                  value: entry.$1,
+                                  child: Text(
+                                    entry.$2,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: theme.colorScheme.onSurface,
+                                    ),
                                   ),
-                                  DropdownMenuItem(
-                                    value: 'active',
-                                    child: Text('Active'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'delayed',
-                                    child: Text('Delayed'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'paid',
-                                    child: Text('Paid'),
-                                  ),
-                                  DropdownMenuItem(
-                                    value: 'completed',
-                                    child: Text('Completed'),
-                                  ),
-                                ],
+                                ),
+                            ],
                                 onChanged: (selected) {
                                   if (selected != null) {
                                     setState(() => _statusFilter = selected);

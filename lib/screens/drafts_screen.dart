@@ -53,16 +53,16 @@ class _DraftsScreenState extends State<DraftsScreen> {
               ),
               const SizedBox(height: 20),
               if (_drafts.isEmpty)
-                Card(
-                  child: EmptyState(
-                    icon: Icons.inventory_2_outlined,
-                    title: 'No drafts',
-                    message:
-                        'When you back out of the New Customer page, you can '
-                        'save the unfinished information here to finalize '
-                        'later.',
-                  ),
-                )
+                  Card(
+                    child: EmptyState(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'No drafts',
+                      message:
+                          'When you back out of the New Customer page, you can '
+                          'save the unfinished information here and continue '
+                          'later by tapping the draft.',
+                    ),
+                  )
               else
                 for (final draft in _drafts) ...[
                   _buildDraftCard(context, draft),
@@ -82,72 +82,76 @@ class _DraftsScreenState extends State<DraftsScreen> {
         '${draft.items.length} item${draft.items.length != 1 ? 's' : ''}';
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: palette.brandSoft,
-                borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => context.go('/add?draft=${draft.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: palette.brandSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.inventory_outlined,
+                  size: 21,
+                  color: theme.colorScheme.primary,
+                ),
               ),
-              child: Icon(
-                Icons.inventory_outlined,
-                size: 21,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    draft.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      draft.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      if (draft.contactNumber.isNotEmpty)
-                        draft.contactNumber
-                      else
-                        'No contact number yet',
-                      itemsLabel,
-                      'Saved ${_formatDate(draft.savedAt)}',
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.muted,
-                      fontSize: 10.5,
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (draft.contactNumber.isNotEmpty)
+                          draft.contactNumber
+                        else
+                          'No contact number yet',
+                        itemsLabel,
+                        'Saved ${_formatDate(draft.savedAt)}',
+                      ].join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                        fontSize: 10.5,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Delete draft',
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                size: 20,
-                color: palette.danger,
+              IconButton(
+                tooltip: 'Delete draft',
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  size: 20,
+                  color: palette.danger,
+                ),
+                onPressed: () => _delete(draft),
               ),
-              onPressed: () => _delete(draft),
-            ),
-            const SizedBox(width: 4),
-            ElevatedButton.icon(
-              onPressed: () => context.go('/add?draft=${draft.id}'),
-              icon: const Icon(Icons.edit_rounded, size: 16),
-              label: const Text('Finalize'),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 22,
+                color: palette.muted,
+              ),
+            ],
+          ),
         ),
       ),
     );

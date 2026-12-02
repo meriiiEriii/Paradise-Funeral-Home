@@ -9,12 +9,17 @@ class SectionCard extends StatelessWidget {
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
 
+  /// Draws a primary-colored border so an actively edited card stands out
+  /// from the read-only ones.
+  final bool emphasized;
+
   const SectionCard({
     super.key,
     required this.title,
     required this.icon,
     required this.child,
     this.trailing,
+    this.emphasized = false,
     this.padding = const EdgeInsets.all(20),
   });
 
@@ -25,6 +30,15 @@ class SectionCard extends StatelessWidget {
     final palette = AppPalette.of(context);
 
     return Card(
+      shape: emphasized
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(
+                color: scheme.primary.withValues(alpha: 0.45),
+                width: 1.4,
+              ),
+            )
+          : null,
       child: Padding(
         padding: padding,
         child: Column(

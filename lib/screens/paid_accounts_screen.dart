@@ -138,7 +138,7 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'formatPeso(customer.amountPaid) paid',
+                    '${formatPeso(customer.amountPaid)} paid',
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: palette.success,
@@ -401,7 +401,7 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
             if (customer.approvedDiscount > 0)
               row(
                 'Discount',
-                '-formatPeso(customer.approvedDiscount)',
+                '-${formatPeso(customer.approvedDiscount)}',
               ),
             row(
               'Due date',

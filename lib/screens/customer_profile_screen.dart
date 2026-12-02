@@ -43,6 +43,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   final _editContactCtrl = TextEditingController();
   final _editPackageCtrl = TextEditingController();
   final _editRemarksCtrl = TextEditingController();
+  final _editItems = <_EditItemEntry>[];
   DateTime? _editDueDate;
   bool _saving = false;
   String? _editError;
@@ -67,7 +68,23 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     _editContactCtrl.dispose();
     _editPackageCtrl.dispose();
     _editRemarksCtrl.dispose();
+    _disposeEditItems();
     super.dispose();
+  }
+
+  void _disposeEditItems() {
+    for (final item in _editItems) {
+      item.dispose();
+    }
+    _editItems.clear();
+  }
+
+  double get _editItemsTotal {
+    double total = 0;
+    for (final item in _editItems) {
+      total += double.tryParse(item.amountCtrl.text) ?? 0;
+    }
+    return total;
   }
 
   void _startEditing() {
@@ -80,6 +97,18 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       _editPackageCtrl.text = customer.package;
       _editRemarksCtrl.text = customer.remarks;
       _editDueDate = customer.dueDate;
+      _disposeEditItems();
+      for (final item in customer.items) {
+        _editItems.add(
+          _EditItemEntry(
+            name: item.name,
+            amount: item.amount > 0 ? item.amount.toStringAsFixed(2) : '',
+          ),
+        );
+      }
+      if (_editItems.isEmpty) {
+        _editItems.add(_EditItemEntry());
+      }
     });
   }
 
@@ -87,6 +116,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     setState(() {
       _editing = false;
       _editError = null;
+      _disposeEditItems();
+    });
+  }
+
+  void _addEditItem() {
+    setState(() => _editItems.add(_EditItemEntry()));
+  }
+
+  void _removeEditItem(int index) {
+    setState(() {
+      _editItems[index].dispose();
+      _editItems.removeAt(index);
+      if (_editItems.isEmpty) _editItems.add(_EditItemEntry());
     });
   }
 
@@ -128,6 +170,38 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       return;
     }
 
+    // Package items are editable too: skip blank rows, require a name and a
+    // valid amount on every kept row, then make sure the new total can never
+    // fall below the amount already paid.
+    final items = <PackageItem>[];
+    for (final entry in _editItems) {
+      final itemName = _titleCase(entry.nameCtrl.text);
+      final itemAmount = double.tryParse(entry.amountCtrl.text.trim()) ?? 0;
+      final isBlank = itemName.isEmpty &&
+          entry.amountCtrl.text.trim().isEmpty;
+      if (isBlank) continue;
+      if (itemName.isEmpty || itemAmount <= 0) {
+        setState(() => _editError =
+            'Every package item needs a name and a valid amount.');
+        return;
+      }
+      items.add(PackageItem(name: itemName, amount: itemAmount));
+    }
+    if (items.isEmpty) {
+      setState(() => _editError = 'Add at least one package item.');
+      return;
+    }
+    final newTotal = items.fold(0.0, (sum, item) => sum + item.amount);
+    final newTotalDue = (newTotal - customer.approvedDiscount)
+        .clamp(0.0, double.infinity);
+    if (customer.amountPaid > newTotalDue) {
+      setState(() => _editError =
+          'The new total (${formatPeso(newTotalDue)}) is lower than the '
+          'amount already paid (${formatPeso(customer.amountPaid)}). '
+          'Adjust the package items first.');
+      return;
+    }
+
     setState(() {
       _saving = true;
       _editError = null;
@@ -140,6 +214,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           address: address,
           contactNumber: contact,
           package: package,
+          items: items,
           remarks: remarks,
           dueDate: _editDueDate ?? customer.dueDate,
         ),
@@ -224,9 +299,13 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
-            child: Column(
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_editing) ...[
+                  _buildEditBanner(context),
+                  const SizedBox(height: 16),
+                ],
                 _buildHero(context),
                 const SizedBox(height: 18),
                 LayoutBuilder(
@@ -416,6 +495,63 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     );
   }
 
+  /// Side-by-side fields on wide screens; stacked on phones.
+  Widget _stackOnNarrow(List<Widget> children) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 440) {
+          return Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const SizedBox(height: 14),
+                children[i],
+              ],
+            ],
+          );
+        }
+        return Row(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: children[i]),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildEditBanner(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = AppPalette.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.edit_rounded, size: 18, color: scheme.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'You are editing this account. Press ✓ in the top bar to save '
+              'or ✕ to discard the changes.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: palette.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInfoCard(BuildContext context) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
@@ -424,40 +560,34 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       return SectionCard(
         title: 'Edit Customer Information',
         icon: Icons.edit_rounded,
+        emphasized: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _editNameCtrl,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Name',
-                      prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+            _stackOnNarrow([
+              TextField(
+                controller: _editNameCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  prefixIcon: Icon(Icons.person_outline_rounded, size: 19),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: _pickDueDate,
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Due date',
+                    prefixIcon: Icon(
+                      Icons.date_range_outlined,
+                      size: 19,
                     ),
                   ),
+                  child: Text(_formatDate(_editDueDate ?? customer.dueDate)),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: _pickDueDate,
-                    child: InputDecorator(
-                      decoration: const InputDecoration(
-                        labelText: 'Due date',
-                        prefixIcon: Icon(
-                          Icons.date_range_outlined,
-                          size: 19,
-                        ),
-                      ),
-                      child: Text(_formatDate(_editDueDate ?? customer.dueDate)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ]),
             const SizedBox(height: 14),
             TextField(
               controller: _editAddressCtrl,
@@ -469,32 +599,25 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _editContactCtrl,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Contact number',
-                      hintText: '09171234567',
-                      prefixIcon: Icon(Icons.phone_outlined, size: 19),
-                    ),
-                  ),
+            _stackOnNarrow([
+              TextField(
+                controller: _editContactCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Contact number',
+                  hintText: '09171234567',
+                  prefixIcon: Icon(Icons.phone_outlined, size: 19),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _editPackageCtrl,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Package name',
-                      prefixIcon: Icon(Icons.inventory_2_outlined, size: 19),
-                    ),
-                  ),
+              ),
+              TextField(
+                controller: _editPackageCtrl,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Package name',
+                  prefixIcon: Icon(Icons.inventory_2_outlined, size: 19),
                 ),
-              ],
-            ),
+              ),
+            ]),
             if (_editError != null) ...[
               const SizedBox(height: 12),
               Text(
@@ -575,6 +698,104 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final palette = AppPalette.of(context);
+
+    if (_editing) {
+      return SectionCard(
+        title: 'Package Items',
+        icon: Icons.inventory_2_outlined,
+        emphasized: true,
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: palette.brandSoft,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.16)),
+          ),
+          child: Text(
+            formatPeso(_editItemsTotal),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w700,
+              fontSize: 11,
+            ),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ...List.generate(_editItems.length, (index) {
+              final entry = _editItems[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: TextField(
+                        controller: entry.nameCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Item name',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: entry.amountCtrl,
+                        keyboardType:
+                            const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: 'Amount',
+                          prefixText: '₱ ',
+                          isDense: true,
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Remove item',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.remove_circle_outline_rounded,
+                        size: 20,
+                        color: palette.danger,
+                      ),
+                      onPressed: () => _removeEditItem(index),
+                    ),
+                  ],
+                ),
+              );
+            }),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _addEditItem,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add Item'),
+                ),
+                const SizedBox(width: 8),
+                const Spacer(),
+                Flexible(
+                  child: Text(
+                    '${_editItems.length} item${_editItems.length != 1 ? 's' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: palette.muted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
 
     return SectionCard(
       title: 'Package Items',
@@ -1099,6 +1320,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       return SectionCard(
         title: 'Remarks',
         icon: Icons.notes_outlined,
+        emphasized: true,
         child: TextField(
           controller: _editRemarksCtrl,
           maxLines: 3,
@@ -1127,7 +1349,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   Widget _buildActions(BuildContext context) {
     final paymentButton = widget.canRecordPayment
         ? ElevatedButton.icon(
-            onPressed: () => context.push('/customer/${customer.id}/payment'),
+            onPressed: _recordPayment,
             icon: const Icon(Icons.payments_rounded, size: 19),
             label: const Text('Record Payment'),
           )
@@ -1192,6 +1414,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         );
       },
     );
+  }
+
+  /// Opens the payment page. When a payment is recorded the payment page
+  /// pops with `true`, and this profile closes as well so the user returns
+  /// straight to the list the profile was opened from.
+  Future<void> _recordPayment() async {
+    final recorded = await context.push('/customer/${customer.id}/payment');
+    if (recorded != true || !mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/dashboard');
+    }
   }
 
   Future<void> _requestDiscount(BuildContext context) async {
@@ -1318,5 +1553,19 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       'Dec',
     ];
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+}
+
+class _EditItemEntry {
+  final TextEditingController nameCtrl;
+  final TextEditingController amountCtrl;
+
+  _EditItemEntry({String name = '', String amount = ''})
+      : nameCtrl = TextEditingController(text: name),
+        amountCtrl = TextEditingController(text: amount);
+
+  void dispose() {
+    nameCtrl.dispose();
+    amountCtrl.dispose();
   }
 }
