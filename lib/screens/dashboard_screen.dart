@@ -372,12 +372,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 1000
-            ? 4
-            : constraints.maxWidth >= 280
-            ? 2
-            : 1;
-        const gap = 14.0;
+        // One row of four compact cards on desktop; 2x2 on very narrow
+        // screens where a single row cannot fit.
+        final columns = constraints.maxWidth >= 500 ? 4 : 2;
+        const gap = 10.0;
         final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
 
         final cards = [
@@ -407,7 +405,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           StatCard(
             label: 'Fully paid',
             value: '${store.fullyPaidCount}',
-            caption: 'Settled active accounts',
+            caption: 'Settled accounts, all statuses',
             icon: Icons.verified_outlined,
             accent: palette.success,
           ),

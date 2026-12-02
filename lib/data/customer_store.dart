@@ -174,9 +174,10 @@ class CustomerStore extends ChangeNotifier {
       .where((c) => c.paymentStatus == PaymentStatus.overdue)
       .length;
 
-  int get fullyPaidCount => activeCustomers
-      .where((c) => c.paymentStatus == PaymentStatus.fullyPaid)
-      .length;
+  /// Accounts with a zero remaining balance across every status — active,
+  /// paid (awaiting approval), and archived.
+  int get fullyPaidCount =>
+      _customers.where((c) => c.remainingBalance <= 0).length;
 
   Future<void> initialize() async {
     if (_repository == null || _subscription != null) return;

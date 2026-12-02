@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
@@ -25,7 +25,7 @@ class StatCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -61,7 +61,7 @@ class StatCard extends StatelessWidget {
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontFamily: 'Lora',
                 fontWeight: FontWeight.w700,
-                fontSize: 26,
+                fontSize: 20,
                 letterSpacing: -0.5,
               ),
             ),
