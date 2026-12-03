@@ -136,9 +136,7 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
                   const PageHeader(
                     icon: Icons.badge_outlined,
                     title: 'Staff',
-                    subtitle:
-                        'Review staff registrations and see the current staff list.',
-                  ),
+                                      ),
                   const SizedBox(height: 16),
                   Container(
                     decoration: BoxDecoration(

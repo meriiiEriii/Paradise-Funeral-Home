@@ -386,6 +386,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       case AppNotificationType.paymentApproved:
       case AppNotificationType.paymentRejected:
       case AppNotificationType.customerAdded:
+      case AppNotificationType.customerOverdue:
         _openCustomer(notification);
         break;
     }
@@ -417,6 +418,11 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         );
       case AppNotificationType.customerAdded:
         return _NotificationIcon(Icons.group_add_rounded, palette.accent);
+      case AppNotificationType.customerOverdue:
+        return _NotificationIcon(
+          Icons.warning_amber_rounded,
+          palette.danger,
+        );
     }
   }
 

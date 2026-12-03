@@ -92,8 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const PageHeader(
                 icon: Icons.settings_outlined,
                 title: 'Settings',
-                subtitle: 'Manage your account, appearance, and system information.',
-              ),
+                              ),
               const SizedBox(height: 20),
               _sectionCard(
                 context,

@@ -47,10 +47,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
               const PageHeader(
                 icon: Icons.inventory_outlined,
                 title: 'Drafts',
-                subtitle:
-                    'Unfinished customer registrations saved from the '
-                    'New Customer page.',
-              ),
+                              ),
               const SizedBox(height: 20),
               if (_drafts.isEmpty)
                   Card(

@@ -140,10 +140,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
               const PageHeader(
                 icon: Icons.payments_rounded,
                 title: 'Payments',
-                subtitle:
-                    'Staff-submitted payments awaiting your approval before '
-                    'they are applied to an account.',
-              ),
+                              ),
               const SizedBox(height: 20),
               if (requests.isEmpty)
                 Card(

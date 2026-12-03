@@ -167,8 +167,6 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
                   const PageHeader(
                     icon: Icons.approval_outlined,
                     title: 'Discount Approvals',
-                    subtitle:
-                        'Review discount requests from staff before they are applied to an account.',
                   ),
                   const SizedBox(height: 16),
                   Container(

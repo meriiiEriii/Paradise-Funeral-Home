@@ -5,7 +5,7 @@ import '../theme/app_theme.dart';
 class PageHeader extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Color? accent;
   final Widget? trailing;
 
@@ -13,7 +13,7 @@ class PageHeader extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.accent,
     this.trailing,
   });
@@ -50,15 +50,17 @@ class PageHeader extends StatelessWidget {
                   letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.muted,
-                  fontSize: 12.5,
-                  height: 1.4,
+              if (subtitle != null) ...[
+                const SizedBox(height: 3),
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.muted,
+                    fontSize: 12.5,
+                    height: 1.4,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

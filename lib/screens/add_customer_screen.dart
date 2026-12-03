@@ -483,9 +483,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       const PageHeader(
                         icon: Icons.person_add_alt_1_rounded,
                         title: 'New Customer',
-                        subtitle:
-                            'Register a client, build their package, and set the payment schedule.',
-                      ),
+                                              ),
                       const SizedBox(height: 20),
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -781,7 +779,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
     final nameField = TextFormField(
       controller: item.nameCtrl,
-      enabled: !readOnly,
+      // Read-only instead of disabled: the text keeps its normal colour
+      // (black on light, white on dark) instead of the greyed-out look.
+      readOnly: readOnly,
       textCapitalization: TextCapitalization.words,
       onChanged: (_) => _autoCapitalize(item.nameCtrl),
       decoration: const InputDecoration(
@@ -793,7 +793,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
     final amountField = TextFormField(
       controller: item.amountCtrl,
-      enabled: !readOnly,
+      readOnly: readOnly,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       decoration: const InputDecoration(labelText: 'Amount', prefixText: '₱ '),
       onChanged: (_) => setState(() {}),

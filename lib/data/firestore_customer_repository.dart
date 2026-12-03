@@ -132,6 +132,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
   }) async {
     try {
       final role = await _roleFor(actor.uid);
+      final actorName = await _nameFor(actor.uid);
+      final roleLabel = role == 'admin' ? 'Admin' : 'Staff';
       await _run(() {
         return _notifications.doc().set(
               _notificationData(
@@ -139,8 +141,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
                 type: AppNotificationType.customerAdded,
                 title: 'New customer added',
                 message:
-                    '${created.name} (${created.id}) was registered by '
-                    '${actor.email ?? 'a user'}.',
+                    '$roleLabel $actorName has added a new customer: '
+                    '${created.name} (${created.id}).',
                 customerId: created.id,
                 audienceRole: role == 'admin' ? 'staff' : 'admin',
               ),
@@ -1103,21 +1105,89 @@ class FirestoreCustomerRepository implements CustomerRepository {
       if (user == null) {
         return Stream.value(const <AppNotification>[]);
       }
-      final roleFuture = viewAs != null
-          ? Future.value(viewAs.value)
-          : _roleFor(user.uid);
-      return Stream.fromFuture(roleFuture).asyncExpand((role) {
-        final query = role == 'admin'
-            ? _notifications.where('audienceRole', isEqualTo: 'admin')
-            : _notifications.where('recipientUid', isEqualTo: user.uid);
-        return query.snapshots().map((snapshot) {
-          final notifications = snapshot.docs
+      // The audience query follows the signed-in account's real role so the
+      // security rules always allow it. `viewAs` only changes which
+      // notifications are shown in the app, never what may be read.
+      return Stream.fromFuture(_roleFor(user.uid)).asyncExpand((role) {
+        final streams = <Stream<QuerySnapshot<Map<String, dynamic>>>>[
+          _notifications.where('recipientUid', isEqualTo: user.uid).snapshots(),
+          _notifications.where('audienceRole', isEqualTo: role).snapshots(),
+        ];
+        return _mergeNotificationSnapshots(streams).map((snapshots) {
+          final byId = <String, DocumentSnapshot<Map<String, dynamic>>>{};
+          for (final snapshot in snapshots) {
+            for (final doc in snapshot.docs) {
+              byId[doc.id] = doc;
+            }
+          }
+          final notifications = byId.values
               .map(_notificationFromDocument)
               .toList();
           notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
           return notifications;
         });
       });
+    });
+  }
+
+  /// Merges several Firestore snapshot streams into one, emitting whenever
+  /// any of them changes.
+  Stream<List<QuerySnapshot<Map<String, dynamic>>>> _mergeNotificationSnapshots(
+    List<Stream<QuerySnapshot<Map<String, dynamic>>>> streams,
+  ) {
+    late StreamController<List<QuerySnapshot<Map<String, dynamic>>>>
+    controller;
+    final latest = List<QuerySnapshot<Map<String, dynamic>>?>.filled(
+      streams.length,
+      null,
+    );
+    final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+
+    controller = StreamController<List<QuerySnapshot<Map<String, dynamic>>>>(
+      onListen: () {
+        for (var index = 0; index < streams.length; index++) {
+          subscriptions.add(
+            streams[index].listen(
+              (snapshot) {
+                latest[index] = snapshot;
+                controller.add([
+                  for (final snap in latest) ?snap,
+                ]);              },
+              onError: controller.addError,
+            ),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+      },
+    );
+
+    return controller.stream;
+  }
+
+  @override
+  Future<void> createNotification({
+    required AppNotificationType type,
+    required String title,
+    required String message,
+    required String customerId,
+    required String audienceRole,
+  }) {
+    final user = _requireUser();
+    return _run(() {
+      return _notifications.doc().set(
+            _notificationData(
+              user: user,
+              type: type,
+              title: title,
+              message: message,
+              customerId: customerId,
+              audienceRole: audienceRole,
+            ),
+          );
     });
   }
 
@@ -1391,6 +1461,17 @@ class FirestoreCustomerRepository implements CustomerRepository {
       return snapshot.data()?['role'] as String? ?? 'staff';
     } catch (_) {
       return 'staff';
+    }
+  }
+
+  /// The display name of a signed-in account, used in notifications.
+  Future<String> _nameFor(String uid) async {
+    try {
+      final snapshot = await _firestore.collection('users').doc(uid).get();
+      final name = (snapshot.data()?['name'] as String?)?.trim() ?? '';
+      return name.isEmpty ? 'A user' : name;
+    } catch (_) {
+      return 'A user';
     }
   }
 

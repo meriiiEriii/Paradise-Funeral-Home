@@ -385,6 +385,7 @@ service cloud.firestore {
           'paymentRejected',
           'staffRegistered',
           'customerAdded',
+          'customerOverdue',
         ]
         && request.resource.data.title is string
         && request.resource.data.message is string
@@ -396,7 +397,7 @@ service cloud.firestore {
         && request.resource.data.readBy.size() == 0
         && (
           request.resource.data.audienceRole == 'admin'
-          || (request.resource.data.type == 'customerAdded'
+          || (request.resource.data.type in ['customerAdded', 'customerOverdue']
             && request.resource.data.audienceRole == 'staff')
           || request.resource.data.recipientUid is string
         )
@@ -423,6 +424,10 @@ service cloud.firestore {
             && getAfter(userPath(request.resource.data.staffUid)).data.approvalStatus == 'pending'
           ) || (
             request.resource.data.type == 'customerAdded'
+            && request.resource.data.audienceRole in ['staff', 'admin']
+            && exists(customerPath(request.resource.data.customerId))
+          ) || (
+            request.resource.data.type == 'customerOverdue'
             && request.resource.data.audienceRole in ['staff', 'admin']
             && exists(customerPath(request.resource.data.customerId))
           ) || (

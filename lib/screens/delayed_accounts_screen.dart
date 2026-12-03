@@ -60,7 +60,7 @@ class _DelayedAccountsScreenState extends State<DelayedAccountsScreen> {
                   icon: Icons.check_circle_outline_rounded,
                   title: 'No delayed accounts',
                   message:
-                      'Every monitored account is currently in good standing. Accounts overdue by 90 days or more appear here automatically.',
+                      'Every monitored account is currently in good standing. Accounts that pass their due date appear here automatically.',
                 )
               : _buildList(delayed),
         ),
@@ -119,7 +119,7 @@ class _DelayedAccountsScreenState extends State<DelayedAccountsScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Overdue by 3 or more consecutive months. Follow up or restore accounts once settled.',
+                      'Accounts that passed their due date. Follow up or restore accounts once settled.',
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.82),
                         fontSize: 11.5,
@@ -295,8 +295,8 @@ class _DelayedAccountsScreenState extends State<DelayedAccountsScreen> {
                       ),
                       const SizedBox(height: 6),
                       _detail(
-                        'Days overdue',
-                        '${customer.daysRemaining.abs()} days',
+                        'Days past due',
+                        '${customer.daysPastDue} day(s) passed due',
                         color: palette.danger,
                         bold: true,
                         alignEnd: true,

@@ -122,10 +122,7 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
     return PageHeader(
       icon: Icons.inventory_2_outlined,
       title: 'Completed / Archive',
-      subtitle:
-          'Fully paid accounts kept for reference. Tap a row to view the '
-          'full record.',
-      accent: palette.success,
+            accent: palette.success,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -265,9 +262,8 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                         message: 'Try a different name, contact number, or ID.',
                       )
                     : SingleChildScrollView(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
                           child: ArchiveTable(
                             customers: _results,
                             sortColumnIndex: _sortColumnIndex,

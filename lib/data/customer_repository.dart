@@ -70,6 +70,15 @@ abstract class CustomerRepository {
 
   Stream<List<AppNotification>> watchNotifications({AppRole? viewAs});
 
+  /// Writes a notification for a whole role (admin or staff).
+  Future<void> createNotification({
+    required AppNotificationType type,
+    required String title,
+    required String message,
+    required String customerId,
+    required String audienceRole,
+  });
+
   Future<void> markNotificationRead(String notificationId);
 
   Future<void> markNotificationUnread(String notificationId);

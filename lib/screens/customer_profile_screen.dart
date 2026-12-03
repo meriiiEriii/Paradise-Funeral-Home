@@ -1347,9 +1347,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   Widget _buildActions(BuildContext context) {
+    final fullyPaid = customer.remainingBalance <= 0;
     final paymentButton = widget.canRecordPayment
         ? ElevatedButton.icon(
-            onPressed: _recordPayment,
+            // A settled account has nothing left to pay: the button stays
+            // visible but greyed out and cannot be pressed.
+            onPressed: fullyPaid ? null : _recordPayment,
             icon: const Icon(Icons.payments_rounded, size: 19),
             label: const Text('Record Payment'),
           )

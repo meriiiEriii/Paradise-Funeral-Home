@@ -13,6 +13,7 @@ import 'package:inventory/models/package_template.dart';
 import 'package:inventory/utils/validators.dart';
 
 import 'support/fake_auth_session.dart';
+import 'support/fake_firestore_repository.dart';
 
 Customer _customer({
   required String id,
@@ -1461,6 +1462,156 @@ void main() {
       expect(find.textContaining('lower than the amount already paid'),
           findsOneWidget);
       expect(store.getCustomerById('CUS-0001')!.totalPackageCost, 2000);
+    });
+  });
+
+  group('Overdue accounts', () {
+    test('a new customer is announced to the other role', () async {
+      final store = CustomerStore();
+      store.setActorUser(adminUser);
+
+      await store.addCustomer(
+        _customer(id: 'CUS-9000', name: 'Juan Dela Cruz'),
+      );
+
+      final notification = store.notifications.firstWhere(
+        (n) => n.type == AppNotificationType.customerAdded,
+      );
+      expect(notification.audienceRole, 'staff');
+      expect(
+        notification.message,
+        'Admin Alex Admin has added a new customer: Juan Dela Cruz (CUS-9000).',
+      );
+    });
+
+    test('a past due account with a balance becomes delayed', () {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9001',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+      );
+
+      final delayed = store.delayedCustomers;
+      expect(delayed, hasLength(1));
+      expect(delayed.first.id, 'CUS-9001');
+      expect(delayed.first.daysPastDue, 1);
+      expect(store.overdueCount, 1);
+    });
+
+    test('a settled account is not counted as overdue', () {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9002',
+          name: 'Settled Payer',
+          cost: 1000,
+          paid: 1000,
+          dueDate: DateTime.now().subtract(const Duration(days: 10)),
+        ),
+      );
+
+      expect(store.delayedCustomers, isEmpty);
+      expect(store.overdueCount, 0);
+    });
+
+    test('admin and staff are notified once per day', () async {
+      final repository = FakeFirestoreRepository();
+      final store = CustomerStore(repository: repository);
+      await store.addCustomer(
+        _customer(
+          id: 'CUS-9003',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      );
+
+      await store.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      expect(overdue, hasLength(2));
+      expect(overdue.map((n) => n.audienceRole).toSet(), {'admin', 'staff'});
+      expect(overdue.first.message, contains('2 day(s) past due'));
+
+      await store.checkOverdueNotifications();
+      final again = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      expect(again, hasLength(2));
+    });
+
+    testWidgets('the delayed accounts page reports how many days are late',
+        (tester) async {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9004',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 1)),
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/delayed');
+
+      expect(find.textContaining('1 day(s) passed due'), findsWidgets);
+    });
+  });
+
+  group('Payment and layout polish', () {
+    testWidgets('a fully paid account cannot record another payment',
+        (tester) async {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9005',
+          name: 'Settled Payer',
+          cost: 1000,
+          paid: 1000,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/customer/CUS-9005');
+
+      final button = tester.widget<ButtonStyleButton>(
+        find
+            .ancestor(
+              of: find.text('Record Payment'),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is ButtonStyleButton,
+              ),
+            )
+            .first,
+      );
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('page headers no longer show a subtitle', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/add');
+
+      expect(find.text('New Customer'), findsOneWidget);
+      expect(
+        find.text(
+          'Register a client, build their package, and set the payment schedule.',
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('the dashboard uses the new status wording', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store);
+
+      expect(find.text('PAID & AWAITING APPROVAL'), findsOneWidget);
+      expect(find.text('FULLY PAID'), findsNothing);
     });
   });
 }

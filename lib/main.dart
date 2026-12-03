@@ -1,4 +1,6 @@
-﻿import 'package:firebase_core/firebase_core.dart';
+﻿import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -496,6 +498,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _sidebarOpen = false;
+  Timer? _overdueTimer;
 
   AppUser get _user => widget.session.user ?? widget.user;
 
@@ -504,6 +507,13 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     widget.store.addListener(_onStoreChanged);
     widget.session.addListener(_onSessionChanged);
+    // Overdue accounts are announced to the admin and the staff once a day.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.store.checkOverdueNotifications();
+      _overdueTimer = Timer.periodic(const Duration(minutes: 30), (_) {
+        widget.store.checkOverdueNotifications();
+      });
+    });
   }
 
   void _onStoreChanged() {
@@ -516,6 +526,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _overdueTimer?.cancel();
     widget.store.removeListener(_onStoreChanged);
     widget.session.removeListener(_onSessionChanged);
     super.dispose();

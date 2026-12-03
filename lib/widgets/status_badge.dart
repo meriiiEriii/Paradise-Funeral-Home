@@ -93,11 +93,11 @@ class AccountStatusBadge extends StatelessWidget {
         break;
       case AccountStatus.paid:
         color = palette.warning;
-        label = 'Paid';
+        label = 'Paid & awaiting approval';
         break;
       case AccountStatus.completed:
         color = palette.success;
-        label = 'Completed';
+        label = 'Fully Paid';
         break;
     }
 

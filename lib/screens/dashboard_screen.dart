@@ -403,9 +403,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             accent: palette.danger,
           ),
           StatCard(
-            label: 'Fully paid',
-            value: '${store.fullyPaidCount}',
-            caption: 'Settled accounts, all statuses',
+            label: 'Paid & awaiting approval',
+            value: '${store.paidCustomerCount}',
+            caption: 'Fully paid, not archived yet',
             icon: Icons.verified_outlined,
             accent: palette.success,
           ),
@@ -554,8 +554,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           items: const [
             ('active', 'Active'),
             ('delayed', 'Delayed'),
-            ('paid', 'Paid'),
-            ('completed', 'Completed'),
+            ('paid', 'Paid & awaiting approval'),
+            ('completed', 'Fully Paid'),
             ('all', 'All statuses'),
           ],
           onChanged: (value) => setState(() => _statusFilter = value),
@@ -618,9 +618,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 'delayed':
         return 'Delayed';
       case 'paid':
-        return 'Paid';
+        return 'Paid & awaiting approval';
       case 'completed':
-        return 'Completed';
+        return 'Fully Paid';
       case 'all':
         return 'All statuses';
       default:
@@ -645,32 +645,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
         border: Border.all(color: palette.border),
       ),
       child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          isDense: true,
-          borderRadius: BorderRadius.circular(10),
-          items: [
-            for (final (itemValue, itemLabel) in items)
-              DropdownMenuItem(
-                value: itemValue,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 15, color: palette.muted),
-                    const SizedBox(width: 6),
-                    Text(
-                      itemLabel,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
+        child: SizedBox(
+          width: 190,
+          child: DropdownButton<String>(
+            value: value,
+            isDense: true,
+            isExpanded: true,
+            borderRadius: BorderRadius.circular(10),
+            items: [
+              for (final (itemValue, itemLabel) in items)
+                DropdownMenuItem(
+                  value: itemValue,
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 15, color: palette.muted),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          itemLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-          ],
-          onChanged: (selected) {
-            if (selected != null) onChanged(selected);
-          },
+            ],
+            onChanged: (selected) {
+              if (selected != null) onChanged(selected);
+            },
+          ),
         ),
       ),
     );
@@ -854,9 +861,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Divider(height: 1, color: palette.border),
           Expanded(
             child: SingleChildScrollView(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
                 child: CustomerTable(
                   customers: customers,
                   sortColumnIndex: _sortColumnIndex,

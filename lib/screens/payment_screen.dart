@@ -93,6 +93,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     if (amount > remaining) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.fixed,
           content: Text(
             'Amount exceeds remaining balance (${formatPeso(remaining)})',
           ),
@@ -121,6 +122,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          behavior: SnackBarBehavior.fixed,
           content: Text(
             widget.isAdmin
                 ? 'Payment of ${formatPeso(amount)} recorded successfully!'
@@ -158,9 +160,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const PageHeader(
                 icon: Icons.payments_rounded,
                 title: 'Process Payment',
-                subtitle:
-                    'Find an account and record a payment against its remaining balance.',
-              ),
+                              ),
               const SizedBox(height: 20),
               if (widget.customer == null) _buildSearchCard(),
               if (widget.customer == null) const SizedBox(height: 16),

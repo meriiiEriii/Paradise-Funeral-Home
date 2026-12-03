@@ -87,6 +87,17 @@ class Customer {
 
   int get daysRemaining => dueDate.difference(DateTime.now()).inDays;
 
+  /// True once the due date has passed and something is still owed.
+  bool get isPastDue =>
+      dueDate.isBefore(DateTime.now()) && remainingBalance > 0;
+
+  /// How many days the account is past due (minimum 1 on the first day).
+  int get daysPastDue {
+    if (!isPastDue) return 0;
+    final days = DateTime.now().difference(dueDate).inDays;
+    return days < 1 ? 1 : days;
+  }
+
   bool get isOverdueThreeMonths {
     if (accountStatus != AccountStatus.active) return false;
     if (remainingBalance <= 0) return false;

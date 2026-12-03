@@ -207,15 +207,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                         letterSpacing: -0.2,
                       ),
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      'Every customer record  -  active, delayed, or completed. Search by name, contact number, or customer ID.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.82),
-                        fontSize: 12,
-                        height: 1.4,
-                      ),
-                    ),
+
                   ],
                 ),
               ),
@@ -352,13 +344,15 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                                 ('all', 'All statuses'),
                                 ('active', 'Active'),
                                 ('delayed', 'Delayed'),
-                                ('paid', 'Paid'),
-                                ('completed', 'Completed'),
+                                ('paid', 'Paid & awaiting approval'),
+                                ('completed', 'Fully Paid'),
                               ])
                                 DropdownMenuItem(
                                   value: entry.$1,
                                   child: Text(
                                     entry.$2,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -384,9 +378,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
               Divider(height: 1, color: palette.border),
               Expanded(
                 child: SingleChildScrollView(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
                     child: CustomerTable(
                       customers: _results,
                       sortColumnIndex: _sortColumnIndex,

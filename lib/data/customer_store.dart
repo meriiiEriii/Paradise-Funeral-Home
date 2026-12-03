@@ -56,8 +56,9 @@ class CustomerStore extends ChangeNotifier {
       .toList()
     ..sort(_newestFirst);
 
+  /// Accounts whose due date has passed and that still owe a balance.
   List<Customer> get delayedCustomers => _customers
-      .where((c) => c.accountStatus == AccountStatus.delayed)
+      .where((c) => c.isPastDue)
       .toList()
     ..sort(_newestFirst);
 
@@ -168,11 +169,11 @@ class CustomerStore extends ChangeNotifier {
   int get totalCompletedCustomers => completedCustomers.length;
 
   double get totalRevenue =>
-      activeCustomers.fold(0.0, (sum, c) => sum + c.totalDue);
+      [...activeCustomers, ...delayedCustomers]
+          .fold(0.0, (sum, c) => sum + c.totalDue);
 
-  int get overdueCount => activeCustomers
-      .where((c) => c.paymentStatus == PaymentStatus.overdue)
-      .length;
+  /// Accounts whose due date has passed and that still owe a balance.
+  int get overdueCount => delayedCustomers.length;
 
   /// Accounts with a zero remaining balance across every status — active,
   /// paid (awaiting approval), and archived.
@@ -193,6 +194,7 @@ class CustomerStore extends ChangeNotifier {
           ..clear()
           ..addAll(customers);
         applyBusinessRules();
+        unawaited(checkOverdueNotifications());
         _isLoading = false;
         _error = null;
         notifyListeners();
@@ -399,22 +401,25 @@ class CustomerStore extends ChangeNotifier {
   /// about staff creations and vice versa; the creator is not notified).
   Future<void> _announceNewCustomer(Customer created) async {
     final actor = _actorUser;
-    final audience = actor != null && actor.isAdmin ? 'staff' : 'admin';
-    _notifications.insert(
-      0,
-      AppNotification(
-        id: _nextNotificationId(),
-        type: AppNotificationType.customerAdded,
-        title: 'New customer added',
-        message:
-            '${created.name} (${created.id}) was registered by '
-            '${actor?.email ?? 'a user'}.',
-        audienceRole: audience,
-        customerId: created.id,
-        createdAt: DateTime.now(),
-        createdByUid: actor?.uid ?? 'local-user',
-      ),
+    final isAdmin = actor?.isAdmin ?? false;
+    final audience = isAdmin ? 'staff' : 'admin';
+    final roleLabel = isAdmin ? 'Admin' : 'Staff';
+    final actorName = (actor?.name ?? '').trim().isEmpty
+        ? 'A user'
+        : actor!.name.trim();
+    final notification = AppNotification(
+      id: _nextNotificationId(),
+      type: AppNotificationType.customerAdded,
+      title: 'New customer added',
+      message:
+          '$roleLabel $actorName has added a new customer: '
+          '${created.name} (${created.id}).',
+      audienceRole: audience,
+      customerId: created.id,
+      createdAt: DateTime.now(),
+      createdByUid: actor?.uid ?? 'local-user',
     );
+    _notifications.insert(0, notification);
   }
 
   AppUser? get _actorUser => _actorUserOverride;
@@ -1091,13 +1096,82 @@ class CustomerStore extends ChangeNotifier {
     return 'NT-${next.toString().padLeft(4, '0')}';
   }
 
+  /// Announces every account that has passed its due date - once per day per
+  /// account - to both the admin and the staff.
+  ///
+  /// Runs against the shared database so every signed-in user is told.
+  Future<void> checkOverdueNotifications() async {
+    final repository = _repository;
+    if (repository == null) return;
+    final now = DateTime.now();
+    for (final customer in _customers) {
+      if (!customer.isPastDue) continue;
+      if (_overdueNotifiedOn[customer.id] == _dayKey(now)) continue;
+      if (_hasOverdueNotificationToday(customer.id, now)) continue;
+      await _announceOverdue(customer, now, repository);
+      _overdueNotifiedOn[customer.id] = _dayKey(now);
+    }
+  }
+
+  final Map<String, String> _overdueNotifiedOn = {};
+
+  bool _hasOverdueNotificationToday(String customerId, DateTime now) {
+    return _notifications.any(
+      (notification) =>
+          notification.type == AppNotificationType.customerOverdue &&
+          notification.customerId == customerId &&
+          _dayKey(notification.createdAt) == _dayKey(now),
+    );
+  }
+
+  String _dayKey(DateTime date) =>
+      '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
+  Future<void> _announceOverdue(
+    Customer customer,
+    DateTime now,
+    CustomerRepository repository,
+  ) async {
+    final days = customer.daysPastDue;
+    final message =
+        '${customer.name} (${customer.id}) is now $days day(s) past due.';
+    for (final audience in const ['admin', 'staff']) {
+      _notifications.insert(
+        0,
+        AppNotification(
+          id: _nextNotificationId(),
+          type: AppNotificationType.customerOverdue,
+          title: 'Account past due',
+          message: message,
+          audienceRole: audience,
+          customerId: customer.id,
+          createdAt: now,
+          createdByUid: 'system',
+        ),
+      );
+      try {
+        await repository.createNotification(
+          type: AppNotificationType.customerOverdue,
+          title: 'Account past due',
+          message: message,
+          customerId: customer.id,
+          audienceRole: audience,
+        );
+      } catch (_) {
+        // The announcement is best-effort.
+      }
+    }
+  }
+
   void applyBusinessRules() {
     for (int i = 0; i < _customers.length; i++) {
       final c = _customers[i];
 
+      // An account that passed its due date and still owes a balance counts
+      // as delayed, no matter how recently the due date was.
       if (c.accountStatus == AccountStatus.active &&
           c.remainingBalance > 0 &&
-          c.isOverdueThreeMonths) {
+          c.dueDate.isBefore(DateTime.now())) {
         _customers[i] = c.copyWith(accountStatus: AccountStatus.delayed);
       }
     }

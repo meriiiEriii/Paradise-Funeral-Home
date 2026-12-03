@@ -59,10 +59,7 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
               const PageHeader(
                 icon: Icons.task_alt_outlined,
                 title: 'Paid Accounts',
-                subtitle:
-                    'Fully paid accounts awaiting approval before they are '
-                    'archived.',
-              ),
+                              ),
               const SizedBox(height: 20),
               if (paid.isEmpty)
                 Card(

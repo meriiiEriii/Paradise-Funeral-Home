@@ -272,6 +272,29 @@ class FakeFirestoreRepository implements CustomerRepository {
   }
 
   @override
+  Future<void> createNotification({
+    required AppNotificationType type,
+    required String title,
+    required String message,
+    required String customerId,
+    required String audienceRole,
+  }) async {
+    notifications.insert(
+      0,
+      AppNotification(
+        id: nextId('NT-'),
+        type: type,
+        title: title,
+        message: message,
+        audienceRole: audienceRole,
+        customerId: customerId,
+        createdAt: DateTime.now(),
+      ),
+    );
+    Future.microtask(() => _notificationsController.add([...notifications]));
+  }
+
+  @override
   Future<void> markNotificationRead(String notificationId) async {
     final index =
         notifications.indexWhere((n) => n.id == notificationId);

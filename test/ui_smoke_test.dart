@@ -287,6 +287,8 @@ void main() {
   testWidgets('Profile renders at 320px without overflow', (tester) async {
     await _pumpApp(tester, const Size(320, 900));
 
+    await tester.ensureVisible(find.text('Maria Santos'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Maria Santos'));
     await tester.pumpAndSettle();
     expect(find.text('Customer Profile'), findsOneWidget);

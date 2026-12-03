@@ -10,6 +10,7 @@ enum AppNotificationType {
   paymentRejected,
   staffRegistered,
   customerAdded,
+  customerOverdue,
 }
 
 extension AppNotificationTypeX on AppNotificationType {

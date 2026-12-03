@@ -134,7 +134,7 @@ class CustomerTable extends StatelessWidget {
             color: c.remainingBalance > 0 ? palette.danger : palette.success,
           ),
         )),
-        DataCell(StatusBadge(status: c.paymentStatus)),
+        DataCell(AccountStatusBadge(status: c.accountStatus)),
         DataCell(_constrainedText(context, c.remarks, fallback: '—')),
         DataCell(Text(
           _formatDate(c.dueDate),
