@@ -45,9 +45,7 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
       builder: (context) => AlertDialog(
         icon: const Icon(Icons.verified_outlined, size: 26),
         title: const Text('Approve staff account'),
-        content: Text(
-          'Allow ${_displayName(request)} to sign in as staff?',
-        ),
+        content: Text('Allow ${_displayName(request)} to sign in as staff?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -99,14 +97,14 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
     try {
       await action();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Staff request updated.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Staff request updated.')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -133,10 +131,7 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const PageHeader(
-                    icon: Icons.badge_outlined,
-                    title: 'Staff',
-                                      ),
+                  const PageHeader(icon: Icons.badge_outlined, title: 'Staff'),
                   const SizedBox(height: 16),
                   Container(
                     decoration: BoxDecoration(
@@ -169,10 +164,7 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
         Expanded(
           child: TabBarView(
             controller: _tabs,
-            children: [
-              _buildRequests(requests),
-              _buildStaffList(staff),
-            ],
+            children: [_buildRequests(requests), _buildStaffList(staff)],
           ),
         ),
       ],
@@ -205,7 +197,8 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
             : ListView.separated(
                 padding: const EdgeInsets.all(20),
                 itemCount: requests.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 14),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 14),
                 itemBuilder: (context, index) =>
                     _buildRequestCard(requests[index]),
               ),
@@ -234,7 +227,8 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
             : ListView.separated(
                 padding: const EdgeInsets.all(20),
                 itemCount: staff.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 14),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 14),
                 itemBuilder: (context, index) => _buildStaffCard(staff[index]),
               ),
       ),
@@ -317,11 +311,7 @@ class _StaffRequestsScreenState extends State<StaffRequestsScreen>
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(
-                  Icons.schedule_rounded,
-                  size: 14,
-                  color: palette.muted,
-                ),
+                Icon(Icons.schedule_rounded, size: 14, color: palette.muted),
                 const SizedBox(width: 6),
                 Text(
                   'Registered ${_formatDateTime(request.requestedAt)}',

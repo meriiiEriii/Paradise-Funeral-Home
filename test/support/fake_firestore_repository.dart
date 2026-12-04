@@ -36,16 +36,17 @@ class FakeFirestoreRepository implements CustomerRepository {
 
   int _seq = 0;
 
+  /// When set, `createNotification` throws for this audience role. It is
+  /// used to exercise the fallback path of the overdue announcements.
+  String? failCreateForAudienceRole;
+
   String nextId(String prefix) =>
       '$prefix${(++_seq).toString().padLeft(20, 'x')}autoId';
 
-  void _emitCustomers() =>
-      _customersController.add([...customers]);
+  void _emitCustomers() => _customersController.add([...customers]);
   void _emitRequests() => _requestsController.add([...discountRequests]);
-  void _emitNotifications() =>
-      _notificationsController.add([...notifications]);
-  void _emitStaffRequests() =>
-      _staffRequestsController.add([...staffRequests]);
+  void _emitNotifications() => _notificationsController.add([...notifications]);
+  void _emitStaffRequests() => _staffRequestsController.add([...staffRequests]);
   void _emitStaffList() => _staffListController.add([...staffList]);
 
   void close() {
@@ -200,9 +201,7 @@ class FakeFirestoreRepository implements CustomerRepository {
     final request = DiscountRequest(
       id: nextId('DR-'),
       customerId: customerId,
-      customerName: customers
-          .firstWhere((c) => c.id == customerId)
-          .name,
+      customerName: customers.firstWhere((c) => c.id == customerId).name,
       amountCentavos: (amount * 100).round(),
       reason: reason,
       requestedByUid: 'staff-uid',
@@ -232,12 +231,8 @@ class FakeFirestoreRepository implements CustomerRepository {
   }
 
   @override
-  Future<void> approveDiscountRequest(
-    String requestId, {
-    String? note,
-  }) async {
-    final index =
-        discountRequests.indexWhere((r) => r.id == requestId);
+  Future<void> approveDiscountRequest(String requestId, {String? note}) async {
+    final index = discountRequests.indexWhere((r) => r.id == requestId);
     if (index == -1) return;
     discountRequests[index] = discountRequests[index].copyWith(
       status: DiscountRequestStatus.approved,
@@ -249,12 +244,8 @@ class FakeFirestoreRepository implements CustomerRepository {
   }
 
   @override
-  Future<void> rejectDiscountRequest(
-    String requestId, {
-    String? note,
-  }) async {
-    final index =
-        discountRequests.indexWhere((r) => r.id == requestId);
+  Future<void> rejectDiscountRequest(String requestId, {String? note}) async {
+    final index = discountRequests.indexWhere((r) => r.id == requestId);
     if (index == -1) return;
     discountRequests[index] = discountRequests[index].copyWith(
       status: DiscountRequestStatus.rejected,
@@ -277,8 +268,13 @@ class FakeFirestoreRepository implements CustomerRepository {
     required String title,
     required String message,
     required String customerId,
-    required String audienceRole,
+    String? audienceRole,
+    String? recipientUid,
   }) async {
+    if (failCreateForAudienceRole != null &&
+        audienceRole == failCreateForAudienceRole) {
+      throw StateError('createNotification is not allowed for $audienceRole');
+    }
     notifications.insert(
       0,
       AppNotification(
@@ -287,6 +283,7 @@ class FakeFirestoreRepository implements CustomerRepository {
         title: title,
         message: message,
         audienceRole: audienceRole,
+        recipientUid: recipientUid,
         customerId: customerId,
         createdAt: DateTime.now(),
       ),
@@ -296,8 +293,7 @@ class FakeFirestoreRepository implements CustomerRepository {
 
   @override
   Future<void> markNotificationRead(String notificationId) async {
-    final index =
-        notifications.indexWhere((n) => n.id == notificationId);
+    final index = notifications.indexWhere((n) => n.id == notificationId);
     if (index == -1) return;
     notifications[index] = notifications[index].copyWith(
       readBy: [...notifications[index].readBy, 'admin-uid'],
@@ -307,12 +303,12 @@ class FakeFirestoreRepository implements CustomerRepository {
 
   @override
   Future<void> markNotificationUnread(String notificationId) async {
-    final index =
-        notifications.indexWhere((n) => n.id == notificationId);
+    final index = notifications.indexWhere((n) => n.id == notificationId);
     if (index == -1) return;
     notifications[index] = notifications[index].copyWith(
-      readBy:
-          notifications[index].readBy.where((id) => id != 'admin-uid').toList(),
+      readBy: notifications[index].readBy
+          .where((id) => id != 'admin-uid')
+          .toList(),
     );
     Future.microtask(_emitNotifications);
   }
@@ -359,12 +355,8 @@ class FakeFirestoreRepository implements CustomerRepository {
   }
 
   @override
-  Future<PackageTemplate> savePackageTemplate(
-    PackageTemplate template,
-  ) async {
-    final id = template.id.isEmpty
-        ? nextId('PT-')
-        : template.id;
+  Future<PackageTemplate> savePackageTemplate(PackageTemplate template) async {
+    final id = template.id.isEmpty ? nextId('PT-') : template.id;
     final saved = PackageTemplate(
       id: id,
       name: template.name,

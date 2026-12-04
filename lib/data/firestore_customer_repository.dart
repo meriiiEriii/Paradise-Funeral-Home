@@ -58,20 +58,18 @@ class FirestoreCustomerRepository implements CustomerRepository {
       if (user == null) {
         return Stream.value(const <Customer>[]);
       }
-      return _customers
-          .snapshots()
-          .map((snapshot) {
-            final customers = <Customer>[];
-            for (final doc in snapshot.docs) {
-              try {
-                customers.add(_fromDocument(doc));
-              } catch (_) {
-                // Ignore malformed documents so one bad record cannot block
-                // the whole customer list.
-              }
-            }
-            return customers;
-          });
+      return _customers.snapshots().map((snapshot) {
+        final customers = <Customer>[];
+        for (final doc in snapshot.docs) {
+          try {
+            customers.add(_fromDocument(doc));
+          } catch (_) {
+            // Ignore malformed documents so one bad record cannot block
+            // the whole customer list.
+          }
+        }
+        return customers;
+      });
     });
   }
 
@@ -82,8 +80,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
       return _firestore.runTransaction((transaction) async {
         final counterRef = _firestore.collection('counters').doc('customers');
         final counterSnapshot = await transaction.get(counterRef);
-        var lastId =
-            (counterSnapshot.data()?['lastId'] as num?)?.toInt() ?? 0;
+        var lastId = (counterSnapshot.data()?['lastId'] as num?)?.toInt() ?? 0;
 
         final id = customer.id.isEmpty
             ? 'CUS-${(lastId + 1).toString().padLeft(4, '0')}'
@@ -107,15 +104,10 @@ class FirestoreCustomerRepository implements CustomerRepository {
         }
 
         final created = customer.copyWith(id: id);
-        transaction.set(
-          customerRef,
-          _createData(created, user: user),
-        );
-        transaction.set(
-          counterRef,
-          {'lastId': lastId},
-          SetOptions(merge: true),
-        );
+        transaction.set(customerRef, _createData(created, user: user));
+        transaction.set(counterRef, {
+          'lastId': lastId,
+        }, SetOptions(merge: true));
         return created;
       });
     });
@@ -136,17 +128,17 @@ class FirestoreCustomerRepository implements CustomerRepository {
       final roleLabel = role == 'admin' ? 'Admin' : 'Staff';
       await _run(() {
         return _notifications.doc().set(
-              _notificationData(
-                user: actor,
-                type: AppNotificationType.customerAdded,
-                title: 'New customer added',
-                message:
-                    '$roleLabel $actorName has added a new customer: '
-                    '${created.name} (${created.id}).',
-                customerId: created.id,
-                audienceRole: role == 'admin' ? 'staff' : 'admin',
-              ),
-            );
+          _notificationData(
+            user: actor,
+            type: AppNotificationType.customerAdded,
+            title: 'New customer added',
+            message:
+                '$roleLabel $actorName has added a new customer: '
+                '${created.name} (${created.id}).',
+            customerId: created.id,
+            audienceRole: role == 'admin' ? 'staff' : 'admin',
+          ),
+        );
       });
     } catch (_) {
       // The customer was created; the announcement is best-effort.
@@ -215,8 +207,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
           throw const CustomerRepositoryException('Customer not found.');
         }
         final data = snapshot.data()!;
-        final currentPaid =
-            (data['amountPaidCentavos'] as num?)?.toInt() ?? 0;
+        final currentPaid = (data['amountPaidCentavos'] as num?)?.toInt() ?? 0;
         final totalDue =
             (data['totalDueCentavos'] as num?)?.toInt() ??
             ((data['packageTotalCentavos'] as num?)?.toInt() ?? 0) -
@@ -311,8 +302,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
           throw const CustomerRepositoryException('Customer not found.');
         }
         final data = snapshot.data()!;
-        final currentPaid =
-            (data['amountPaidCentavos'] as num?)?.toInt() ?? 0;
+        final currentPaid = (data['amountPaidCentavos'] as num?)?.toInt() ?? 0;
         final totalDue =
             (data['totalDueCentavos'] as num?)?.toInt() ??
             ((data['packageTotalCentavos'] as num?)?.toInt() ?? 0) -
@@ -338,10 +328,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
           'kind': kind,
           'note': note ?? '',
           'status': 'pending',
-          'requestedBy': {
-            'uid': user.uid,
-            'email': user.email ?? '',
-          },
+          'requestedBy': {'uid': user.uid, 'email': user.email ?? ''},
           'requestedAt': FieldValue.serverTimestamp(),
         });
         transaction.set(
@@ -372,8 +359,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
             ? _paymentRequests
             : _paymentRequests.where('requestedBy.uid', isEqualTo: user.uid);
         return query.snapshots().map((snapshot) {
-          final requests = snapshot.docs.map(_paymentRequestFromDocument).toList()
-            ..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
+          final requests =
+              snapshot.docs.map(_paymentRequestFromDocument).toList()
+                ..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
           return requests;
         });
       });
@@ -398,8 +386,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
       requestedByUid: requestedBy['uid'] as String? ?? '',
       requestedByEmail: requestedBy['email'] as String? ?? '',
       requestedAt: _date(data['requestedAt']) ?? DateTime.now(),
-      reviewedByEmail:
-          (data['reviewedBy'] as Map?)?['email'] as String?,
+      reviewedByEmail: (data['reviewedBy'] as Map?)?['email'] as String?,
       reviewedAt: _date(data['reviewedAt']),
     );
   }
@@ -430,8 +417,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
           throw const CustomerRepositoryException('Customer not found.');
         }
         final data = customerSnapshot.data()!;
-        final currentPaid =
-            (data['amountPaidCentavos'] as num?)?.toInt() ?? 0;
+        final currentPaid = (data['amountPaidCentavos'] as num?)?.toInt() ?? 0;
         final totalDue =
             (data['totalDueCentavos'] as num?)?.toInt() ??
             ((data['packageTotalCentavos'] as num?)?.toInt() ?? 0) -
@@ -561,11 +547,13 @@ class FirestoreCustomerRepository implements CustomerRepository {
     int? editedAmountCentavos,
     String? deletedPaymentId,
   }) async {
-    final paymentsSnapshot =
-        await _customerRef(customerId).collection('payments').get();
-    final entries = paymentsSnapshot.docs
-        .where((doc) => doc.id != deletedPaymentId)
-        .map((doc) {
+    final paymentsSnapshot = await _customerRef(
+      customerId,
+    ).collection('payments').get();
+    final entries =
+        paymentsSnapshot.docs.where((doc) => doc.id != deletedPaymentId).map((
+          doc,
+        ) {
           final data = doc.data();
           final recordedAt = data['recordedAt'];
           return {
@@ -574,16 +562,14 @@ class FirestoreCustomerRepository implements CustomerRepository {
             'amountCentavos': (data['amountCentavos'] as num?)?.toInt() ?? 0,
             'recordedAt': recordedAt is Timestamp ? recordedAt.toDate() : null,
           };
-        })
-        .toList()
-      ..sort((a, b) {
-        final aDate = a['recordedAt'] as DateTime?;
-        final bDate = b['recordedAt'] as DateTime?;
-        if (aDate == null && bDate == null) return 0;
-        if (aDate == null) return 1;
-        if (bDate == null) return -1;
-        return aDate.compareTo(bDate);
-      });
+        }).toList()..sort((a, b) {
+          final aDate = a['recordedAt'] as DateTime?;
+          final bDate = b['recordedAt'] as DateTime?;
+          if (aDate == null && bDate == null) return 0;
+          if (aDate == null) return 1;
+          if (bDate == null) return -1;
+          return aDate.compareTo(bDate);
+        });
 
     var totalPaid = 0;
     for (final entry in entries) {
@@ -635,9 +621,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
         if (!snapshot.exists) {
           throw const CustomerRepositoryException('Customer not found.');
         }
-        final paymentRef = _customerRef(customerId)
-            .collection('payments')
-            .doc(paymentId);
+        final paymentRef = _customerRef(
+          customerId,
+        ).collection('payments').doc(paymentId);
         final paymentSnapshot = await transaction.get(paymentRef);
         if (!paymentSnapshot.exists) {
           throw const CustomerRepositoryException('Payment not found.');
@@ -697,14 +683,16 @@ class FirestoreCustomerRepository implements CustomerRepository {
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': user.uid,
       });
-      await _firestore.collection('auditLogs').add(
-        _auditData(
-          user: user,
-          action: 'customer_restored',
-          customerId: customer.id,
-          extra: {'dueDate': Timestamp.fromDate(dueDate)},
-        ),
-      );
+      await _firestore
+          .collection('auditLogs')
+          .add(
+            _auditData(
+              user: user,
+              action: 'customer_restored',
+              customerId: customer.id,
+              extra: {'dueDate': Timestamp.fromDate(dueDate)},
+            ),
+          );
     });
   }
 
@@ -717,13 +705,15 @@ class FirestoreCustomerRepository implements CustomerRepository {
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': user.uid,
       });
-      await _firestore.collection('auditLogs').add(
-        _auditData(
-          user: user,
-          action: 'customer_completed',
-          customerId: customer.id,
-        ),
-      );
+      await _firestore
+          .collection('auditLogs')
+          .add(
+            _auditData(
+              user: user,
+              action: 'customer_completed',
+              customerId: customer.id,
+            ),
+          );
     });
   }
 
@@ -800,14 +790,11 @@ class FirestoreCustomerRepository implements CustomerRepository {
         final counterRef = _firestore.collection('counters').doc('customers');
         await _firestore.runTransaction((transaction) async {
           final snapshot = await transaction.get(counterRef);
-          final current =
-              (snapshot.data()?['lastId'] as num?)?.toInt() ?? 0;
+          final current = (snapshot.data()?['lastId'] as num?)?.toInt() ?? 0;
           if (highest > current) {
-            transaction.set(
-              counterRef,
-              {'lastId': highest},
-              SetOptions(merge: true),
-            );
+            transaction.set(counterRef, {
+              'lastId': highest,
+            }, SetOptions(merge: true));
           }
         });
       }
@@ -945,7 +932,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
         final requestRef = _discountRequests.doc(requestId);
         final requestSnapshot = await transaction.get(requestRef);
         if (!requestSnapshot.exists) {
-          throw const CustomerRepositoryException('Discount request not found.');
+          throw const CustomerRepositoryException(
+            'Discount request not found.',
+          );
         }
         final request = requestSnapshot.data()!;
         if ((request['status'] as String?) != 'pending') {
@@ -979,7 +968,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
         final newTotalDue = (packageTotal - newDiscount).clamp(0, packageTotal);
         final completed = newTotalDue - paid <= 0;
         final customerName = data['name'] as String? ?? customerId;
-        final requesterUid = (request['requestedBy'] as Map?)?['uid'] as String?;
+        final requesterUid =
+            (request['requestedBy'] as Map?)?['uid'] as String?;
 
         transaction.update(requestRef, {
           'status': 'approved',
@@ -1018,10 +1008,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
             user: user,
             action: 'discount_approved',
             customerId: customerId,
-            extra: {
-              'requestId': requestId,
-              'amountCentavos': amountCentavos,
-            },
+            extra: {'requestId': requestId, 'amountCentavos': amountCentavos},
           ),
         );
       });
@@ -1036,7 +1023,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
         final requestRef = _discountRequests.doc(requestId);
         final requestSnapshot = await transaction.get(requestRef);
         if (!requestSnapshot.exists) {
-          throw const CustomerRepositoryException('Discount request not found.');
+          throw const CustomerRepositoryException(
+            'Discount request not found.',
+          );
         }
         final request = requestSnapshot.data()!;
         if ((request['status'] as String?) != 'pending') {
@@ -1055,7 +1044,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
         final amountCentavos =
             (request['amountCentavos'] as num?)?.toInt() ?? 0;
         final customerName = data['name'] as String? ?? customerId;
-        final requesterUid = (request['requestedBy'] as Map?)?['uid'] as String?;
+        final requesterUid =
+            (request['requestedBy'] as Map?)?['uid'] as String?;
 
         transaction.update(requestRef, {
           'status': 'rejected',
@@ -1089,10 +1079,7 @@ class FirestoreCustomerRepository implements CustomerRepository {
             user: user,
             action: 'discount_rejected',
             customerId: customerId,
-            extra: {
-              'requestId': requestId,
-              'amountCentavos': amountCentavos,
-            },
+            extra: {'requestId': requestId, 'amountCentavos': amountCentavos},
           ),
         );
       });
@@ -1135,26 +1122,22 @@ class FirestoreCustomerRepository implements CustomerRepository {
   Stream<List<QuerySnapshot<Map<String, dynamic>>>> _mergeNotificationSnapshots(
     List<Stream<QuerySnapshot<Map<String, dynamic>>>> streams,
   ) {
-    late StreamController<List<QuerySnapshot<Map<String, dynamic>>>>
-    controller;
+    late StreamController<List<QuerySnapshot<Map<String, dynamic>>>> controller;
     final latest = List<QuerySnapshot<Map<String, dynamic>>?>.filled(
       streams.length,
       null,
     );
-    final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    final subscriptions =
+        <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
 
     controller = StreamController<List<QuerySnapshot<Map<String, dynamic>>>>(
       onListen: () {
         for (var index = 0; index < streams.length; index++) {
           subscriptions.add(
-            streams[index].listen(
-              (snapshot) {
-                latest[index] = snapshot;
-                controller.add([
-                  for (final snap in latest) ?snap,
-                ]);              },
-              onError: controller.addError,
-            ),
+            streams[index].listen((snapshot) {
+              latest[index] = snapshot;
+              controller.add([for (final snap in latest) ?snap]);
+            }, onError: controller.addError),
           );
         }
       },
@@ -1174,20 +1157,22 @@ class FirestoreCustomerRepository implements CustomerRepository {
     required String title,
     required String message,
     required String customerId,
-    required String audienceRole,
+    String? audienceRole,
+    String? recipientUid,
   }) {
     final user = _requireUser();
     return _run(() {
       return _notifications.doc().set(
-            _notificationData(
-              user: user,
-              type: type,
-              title: title,
-              message: message,
-              customerId: customerId,
-              audienceRole: audienceRole,
-            ),
-          );
+        _notificationData(
+          user: user,
+          type: type,
+          title: title,
+          message: message,
+          customerId: customerId,
+          audienceRole: audienceRole,
+          recipientUid: recipientUid,
+        ),
+      );
     });
   }
 
@@ -1229,10 +1214,11 @@ class FirestoreCustomerRepository implements CustomerRepository {
       }
       final data = customerSnapshot.data()!;
 
-      final paymentsSnapshot =
-          await _customerRef(customerId).collection('payments').get();
-      final payments = paymentsSnapshot.docs
-          .map((doc) {
+      final paymentsSnapshot = await _customerRef(
+        customerId,
+      ).collection('payments').get();
+      final payments =
+          paymentsSnapshot.docs.map((doc) {
             final payment = doc.data();
             final recordedAt = payment['recordedAt'];
             return {
@@ -1240,37 +1226,41 @@ class FirestoreCustomerRepository implements CustomerRepository {
                   (payment['amountCentavos'] as num?)?.toInt() ?? 0,
               'balanceAfterCentavos':
                   (payment['balanceAfterCentavos'] as num?)?.toInt() ?? 0,
-              'recordedAt':
-                  recordedAt is Timestamp ? recordedAt.toDate() : null,
+              'recordedAt': recordedAt is Timestamp
+                  ? recordedAt.toDate()
+                  : null,
             };
-          })
-          .toList()
-        ..sort((a, b) {
-          final aDate = a['recordedAt'] as DateTime?;
-          final bDate = b['recordedAt'] as DateTime?;
-          if (aDate == null || bDate == null) return 0;
-          return bDate.compareTo(aDate);
-        });
+          }).toList()..sort((a, b) {
+            final aDate = a['recordedAt'] as DateTime?;
+            final bDate = b['recordedAt'] as DateTime?;
+            if (aDate == null || bDate == null) return 0;
+            return bDate.compareTo(aDate);
+          });
 
       final viewKey = customerViewKey(customerId);
-      await _firestore.collection('customerViews').doc('$customerId-$viewKey').set({
-        'customerId': customerId,
-        'name': data['name'] ?? '',
-        'package': data['package'] ?? '',
-        'items': data['items'] ?? const [],
-        'packageTotalCentavos':
-            (data['packageTotalCentavos'] as num?)?.toInt() ?? 0,
-        'approvedDiscountCentavos':
-            (data['approvedDiscountCentavos'] as num?)?.toInt() ?? 0,
-        'amountPaidCentavos': (data['amountPaidCentavos'] as num?)?.toInt() ?? 0,
-        'totalDueCentavos': (data['totalDueCentavos'] as num?)?.toInt() ?? 0,
-        'dateAdded': data['dateAdded'],
-        'dueDate': data['dueDate'],
-        'accountStatus': data['accountStatus'] ?? 'active',
-        'payments': payments.take(12).toList(),
-        'publishedAt': FieldValue.serverTimestamp(),
-        'publishedBy': user.uid,
-      });
+      await _firestore
+          .collection('customerViews')
+          .doc('$customerId-$viewKey')
+          .set({
+            'customerId': customerId,
+            'name': data['name'] ?? '',
+            'package': data['package'] ?? '',
+            'items': data['items'] ?? const [],
+            'packageTotalCentavos':
+                (data['packageTotalCentavos'] as num?)?.toInt() ?? 0,
+            'approvedDiscountCentavos':
+                (data['approvedDiscountCentavos'] as num?)?.toInt() ?? 0,
+            'amountPaidCentavos':
+                (data['amountPaidCentavos'] as num?)?.toInt() ?? 0,
+            'totalDueCentavos':
+                (data['totalDueCentavos'] as num?)?.toInt() ?? 0,
+            'dateAdded': data['dateAdded'],
+            'dueDate': data['dueDate'],
+            'accountStatus': data['accountStatus'] ?? 'active',
+            'payments': payments.take(12).toList(),
+            'publishedAt': FieldValue.serverTimestamp(),
+            'publishedBy': user.uid,
+          });
     });
   }
 
@@ -1287,12 +1277,12 @@ class FirestoreCustomerRepository implements CustomerRepository {
             .map((snapshot) {
               final requests =
                   snapshot.docs
-                      .where((doc) => (doc.data()['role'] as String?) == 'staff')
+                      .where(
+                        (doc) => (doc.data()['role'] as String?) == 'staff',
+                      )
                       .map(_staffRequestFromDocument)
                       .toList()
-                    ..sort(
-                      (a, b) => b.requestedAt.compareTo(a.requestedAt),
-                    );
+                    ..sort((a, b) => b.requestedAt.compareTo(a.requestedAt));
               return requests;
             });
       });
@@ -1312,12 +1302,10 @@ class FirestoreCustomerRepository implements CustomerRepository {
             .snapshots()
             .map((snapshot) {
               final staff =
-                  snapshot.docs.map(_staffRequestFromDocument).toList()
-                    ..sort(
-                      (a, b) => a.name.toLowerCase().compareTo(
-                        b.name.toLowerCase(),
-                      ),
-                    );
+                  snapshot.docs.map(_staffRequestFromDocument).toList()..sort(
+                    (a, b) =>
+                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+                  );
               return staff;
             });
       });
@@ -1328,36 +1316,35 @@ class FirestoreCustomerRepository implements CustomerRepository {
   Stream<List<PaymentEntry>> watchPayments(String customerId) {
     return _auth.authStateChanges().asyncExpand((user) {
       if (user == null) return Stream.value(const <PaymentEntry>[]);
-      return _customerRef(customerId).collection('payments').snapshots().map(
-        (snapshot) {
-          final payments = snapshot.docs.map((doc) {
-            final data = doc.data();
-            final recordedAt = data['recordedAt'];
-            final recordedBy = data['recordedBy'] is Map
-                ? Map<String, dynamic>.from(data['recordedBy'] as Map)
-                : const <String, dynamic>{};
-            return PaymentEntry(
-              id: doc.id,
-              amountCentavos:
-                  (data['amountCentavos'] as num?)?.toInt() ?? 0,
-              balanceAfterCentavos:
-                  (data['balanceAfterCentavos'] as num?)?.toInt() ?? 0,
-              recordedAt: recordedAt is Timestamp
-                  ? recordedAt.toDate()
-                  : null,
-              note: data['note'] as String? ?? '',
-              recordedByEmail: recordedBy['email'] as String? ?? '',
-            );
-          }).toList()
-            ..sort((a, b) {
+      return _customerRef(customerId).collection('payments').snapshots().map((
+        snapshot,
+      ) {
+        final payments =
+            snapshot.docs.map((doc) {
+              final data = doc.data();
+              final recordedAt = data['recordedAt'];
+              final recordedBy = data['recordedBy'] is Map
+                  ? Map<String, dynamic>.from(data['recordedBy'] as Map)
+                  : const <String, dynamic>{};
+              return PaymentEntry(
+                id: doc.id,
+                amountCentavos: (data['amountCentavos'] as num?)?.toInt() ?? 0,
+                balanceAfterCentavos:
+                    (data['balanceAfterCentavos'] as num?)?.toInt() ?? 0,
+                recordedAt: recordedAt is Timestamp
+                    ? recordedAt.toDate()
+                    : null,
+                note: data['note'] as String? ?? '',
+                recordedByEmail: recordedBy['email'] as String? ?? '',
+              );
+            }).toList()..sort((a, b) {
               final aDate = a.recordedAt;
               final bDate = b.recordedAt;
               if (aDate == null || bDate == null) return 0;
               return bDate.compareTo(aDate);
             });
-          return payments;
-        },
-      );
+        return payments;
+      });
     });
   }
 
@@ -1366,19 +1353,17 @@ class FirestoreCustomerRepository implements CustomerRepository {
     return _auth.authStateChanges().asyncExpand((user) {
       if (user == null) return Stream.value(const <PackageTemplate>[]);
       return _packageTemplates.snapshots().map((snapshot) {
-        final templates = snapshot.docs.map(_packageTemplateFromDocument).toList()
-          ..sort(
-            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-          );
+        final templates =
+            snapshot.docs.map(_packageTemplateFromDocument).toList()..sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
         return templates;
       });
     });
   }
 
   @override
-  Future<PackageTemplate> savePackageTemplate(
-    PackageTemplate template,
-  ) async {
+  Future<PackageTemplate> savePackageTemplate(PackageTemplate template) async {
     final user = _requireUser();
     return _run(() async {
       final data = {
@@ -1423,16 +1408,13 @@ class FirestoreCustomerRepository implements CustomerRepository {
       id: doc.id,
       name: data['name'] as String? ?? '',
       items:
-          (data['items'] as List?)
-              ?.map((item) {
-                final map = Map<String, dynamic>.from(item as Map);
-                return PackageItem(
-                  name: map['name'] as String? ?? '',
-                  amount:
-                      ((map['amountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
-                );
-              })
-              .toList() ??
+          (data['items'] as List?)?.map((item) {
+            final map = Map<String, dynamic>.from(item as Map);
+            return PackageItem(
+              name: map['name'] as String? ?? '',
+              amount: ((map['amountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
+            );
+          }).toList() ??
           const [],
       createdAt: _date(data['createdAt']) ?? DateTime.now(),
     );
@@ -1643,25 +1625,18 @@ class FirestoreCustomerRepository implements CustomerRepository {
       contactNumber: data['contactNumber'] as String? ?? '',
       package: data['package'] as String? ?? '',
       items:
-          (data['items'] as List?)
-              ?.map((item) {
-                final map = Map<String, dynamic>.from(item as Map);
-                return PackageItem(
-                  name: map['name'] as String? ?? '',
-                  amount:
-                      ((map['amountCentavos'] as num?)?.toInt() ?? 0) /
-                      100.0,
-                );
-              })
-              .toList() ??
+          (data['items'] as List?)?.map((item) {
+            final map = Map<String, dynamic>.from(item as Map);
+            return PackageItem(
+              name: map['name'] as String? ?? '',
+              amount: ((map['amountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
+            );
+          }).toList() ??
           const [],
-      amountPaid:
-          ((data['amountPaidCentavos'] as num?)?.toInt() ?? 0) / 100.0,
+      amountPaid: ((data['amountPaidCentavos'] as num?)?.toInt() ?? 0) / 100.0,
       approvedDiscount:
-          ((data['approvedDiscountCentavos'] as num?)?.toInt() ?? 0) /
-          100.0,
-      pendingDiscountRequestId:
-          data['pendingDiscountRequestId'] as String?,
+          ((data['approvedDiscountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
+      pendingDiscountRequestId: data['pendingDiscountRequestId'] as String?,
       remarks: data['remarks'] as String? ?? '',
       dueDate: _date(data['dueDate']) ?? DateTime.now(),
       accountStatus: AccountStatus.values.firstWhere(

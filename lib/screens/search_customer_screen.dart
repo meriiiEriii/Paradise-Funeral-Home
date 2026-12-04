@@ -58,7 +58,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
     final customers = widget.store.allCustomers.where((c) {
       final addressMatch = c.address.toLowerCase().contains(query);
       final dateMatch = _formatDate(c.dateAdded).toLowerCase().contains(query);
-      final textMatch = query.isEmpty ||
+      final textMatch =
+          query.isEmpty ||
           c.name.toLowerCase().contains(query) ||
           c.contactNumber.contains(query) ||
           c.id.toLowerCase().contains(query) ||
@@ -125,7 +126,12 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+            kContentGutter,
+            20,
+            kContentGutter,
+            0,
+          ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
@@ -207,7 +213,6 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                         letterSpacing: -0.2,
                       ),
                     ),
-
                   ],
                 ),
               ),
@@ -218,8 +223,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
             controller: _searchCtrl,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
-              hintText:
-                  'Search by name, contact, ID, address, or date...',
+              hintText: 'Search by name, contact, ID, address, or date...',
               prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
@@ -242,7 +246,6 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
   }
 
   Widget _buildResults() {
-
     if (_results.isEmpty) {
       return const EmptyState(
         icon: Icons.person_off_outlined,
@@ -257,9 +260,14 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1240),
+        constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
         child: Card(
-          margin: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          margin: const EdgeInsets.fromLTRB(
+            kContentGutter,
+            16,
+            kContentGutter,
+            24,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -292,9 +300,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                               'All Customers',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.w600),
                             ),
                           )
                         else
@@ -329,38 +335,40 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                           child: DropdownButtonHideUnderline(
                             child: SizedBox(
                               width: compact ? 120 : 160,
-                          child: DropdownButton<String>(
-                            value: _statusFilter,
-                            isDense: true,
-                            isExpanded: true,
-                            borderRadius: BorderRadius.circular(10),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: theme.colorScheme.onSurface,
-                            ),
-                            items: [
-                              for (final entry in const [
-                                ('all', 'All statuses'),
-                                ('active', 'Active'),
-                                ('delayed', 'Delayed'),
-                                ('paid', 'Paid & awaiting approval'),
-                                ('completed', 'Fully Paid'),
-                              ])
-                                DropdownMenuItem(
-                                  value: entry.$1,
-                                  child: Text(
-                                    entry.$2,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
-                                  ),
+                              child: DropdownButton<String>(
+                                value: _statusFilter,
+                                isDense: true,
+                                isExpanded: true,
+                                borderRadius: BorderRadius.circular(10),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: theme.colorScheme.onSurface,
                                 ),
-                            ],
+                                items: [
+                                  for (final entry in const [
+                                    ('all', 'All statuses'),
+                                    ('active', 'Active'),
+                                    ('delayed', 'Delayed'),
+                                    ('paid', 'Paid & awaiting approval'),
+                                    ('completed', 'Fully Paid'),
+                                  ])
+                                    DropdownMenuItem(
+                                      value: entry.$1,
+                                      child: Text(
+                                        entry.$2,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color:
+                                                  theme.colorScheme.onSurface,
+                                            ),
+                                      ),
+                                    ),
+                                ],
                                 onChanged: (selected) {
                                   if (selected != null) {
                                     setState(() => _statusFilter = selected);
@@ -378,15 +386,12 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
               Divider(height: 1, color: palette.border),
               Expanded(
                 child: SingleChildScrollView(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: CustomerTable(
-                      customers: _results,
-                      sortColumnIndex: _sortColumnIndex,
-                      sortAscending: _sortAscending,
-                      onSort: _onSort,
-                      onRowTap: _openProfile,
-                    ),
+                  child: CustomerTable(
+                    customers: _results,
+                    sortColumnIndex: _sortColumnIndex,
+                    sortAscending: _sortAscending,
+                    onSort: _onSort,
+                    onRowTap: _openProfile,
                   ),
                 ),
               ),

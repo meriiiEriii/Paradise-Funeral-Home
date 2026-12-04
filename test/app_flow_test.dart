@@ -10,7 +10,10 @@ import 'package:inventory/models/app_notification.dart';
 import 'package:inventory/models/customer.dart';
 import 'package:inventory/models/customer_draft.dart';
 import 'package:inventory/models/package_template.dart';
+import 'package:inventory/models/staff_request.dart';
 import 'package:inventory/utils/validators.dart';
+import 'package:inventory/widgets/archive_table.dart';
+import 'package:inventory/widgets/customer_table.dart';
 
 import 'support/fake_auth_session.dart';
 import 'support/fake_firestore_repository.dart';
@@ -173,8 +176,10 @@ void main() {
 
       // The admin approves the account into the archive.
       store.markAsCompleted(paid);
-      expect(store.getCustomerById('CUS-0001')!.accountStatus,
-          AccountStatus.completed);
+      expect(
+        store.getCustomerById('CUS-0001')!.accountStatus,
+        AccountStatus.completed,
+      );
       expect(store.completedCustomers.length, 1);
     });
 
@@ -262,37 +267,42 @@ void main() {
       expect(store.getCustomerById('CUS-0100')?.name, 'Imported Customer');
     });
 
-    test('discount request applies on approval and clears the pending flag', () async {
-      final store = CustomerStore();
-      await store.addCustomer(_customer(id: 'CUS-0001', cost: 1000, paid: 200));
+    test(
+      'discount request applies on approval and clears the pending flag',
+      () async {
+        final store = CustomerStore();
+        await store.addCustomer(
+          _customer(id: 'CUS-0001', cost: 1000, paid: 200),
+        );
 
-      await store.requestDiscount('CUS-0001', 100, 'Loyal client');
-      final pending = store.getCustomerById('CUS-0001')!;
-      expect(pending.hasPendingDiscountRequest, isTrue);
-      expect(store.pendingDiscountRequestCount, 1);
-      // 1 customerAdded announcement + 1 discount request.
-      expect(store.unreadNotificationCount(adminUser), 2);
+        await store.requestDiscount('CUS-0001', 100, 'Loyal client');
+        final pending = store.getCustomerById('CUS-0001')!;
+        expect(pending.hasPendingDiscountRequest, isTrue);
+        expect(store.pendingDiscountRequestCount, 1);
+        // 1 customerAdded announcement + 1 discount request.
+        expect(store.unreadNotificationCount(adminUser), 2);
 
-      await store.approveDiscountRequest(
-        store.pendingDiscountRequests.first.id,
-      );
+        await store.approveDiscountRequest(
+          store.pendingDiscountRequests.first.id,
+        );
 
-      final approved = store.getCustomerById('CUS-0001')!;
-      expect(approved.approvedDiscount, 100);
-      expect(approved.totalDue, 900);
-      expect(approved.remainingBalance, 700);
-      expect(approved.hasPendingDiscountRequest, isFalse);
-      expect(store.pendingDiscountRequestCount, 0);
-      expect(
-        store.notifications.any(
-          (notification) =>
-              notification.type == AppNotificationType.discountApproved &&
-              notification.recipientUid == 'local-user',
-        ),
-        isTrue,
-      );
-      expect(store.unreadNotificationCount(adminUser), 2);
-    });
+        final approved = store.getCustomerById('CUS-0001')!;
+        expect(approved.approvedDiscount, 100);
+        expect(approved.totalDue, 900);
+        expect(approved.remainingBalance, 700);
+        expect(approved.hasPendingDiscountRequest, isFalse);
+        expect(store.pendingDiscountRequestCount, 0);
+        expect(
+          store.notifications.any(
+            (notification) =>
+                notification.type == AppNotificationType.discountApproved &&
+                notification.recipientUid == 'local-user',
+          ),
+          isTrue,
+        );
+        expect(store.unreadNotificationCount(adminUser), 2);
+      },
+    );
 
     test('rejected discount clears pending and allows a new request', () async {
       final store = CustomerStore();
@@ -524,7 +534,9 @@ void main() {
     ) async {
       final store = _seedStore();
       await store.requestDiscount('CUS-0001', 200, 'Goodwill discount');
-      await store.approveDiscountRequest(store.pendingDiscountRequests.first.id);
+      await store.approveDiscountRequest(
+        store.pendingDiscountRequests.first.id,
+      );
       await store.requestDiscount('CUS-0002', 150, 'Damaged item credit');
       await store.rejectDiscountRequest(
         store.pendingDiscountRequests.first.id,
@@ -847,9 +859,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('register screen offers staff and admin roles', (
-      tester,
-    ) async {
+    testWidgets('register screen offers staff and admin roles', (tester) async {
       await _pumpApp(
         tester,
         _seedStore(),
@@ -1037,7 +1047,9 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('staff page shows requests and staff list tabs', (tester) async {
+    testWidgets('staff page shows requests and staff list tabs', (
+      tester,
+    ) async {
       await _pumpApp(tester, _seedStore(), initialLocation: '/staff-requests');
 
       expect(find.text('Staff'), findsWidgets);
@@ -1305,8 +1317,9 @@ void main() {
       );
     });
 
-    testWidgets('delete asks for permission and removes the record',
-        (tester) async {
+    testWidgets('delete asks for permission and removes the record', (
+      tester,
+    ) async {
       final store = _seedStore();
       store.addCustomer(
         _customer(
@@ -1331,8 +1344,9 @@ void main() {
   });
 
   group('Payment closes the profile', () {
-    testWidgets('recording a payment from the profile returns to the list',
-        (tester) async {
+    testWidgets('recording a payment from the profile returns to the list', (
+      tester,
+    ) async {
       final store = _seedStore();
       await _pumpApp(tester, store, initialLocation: '/search');
 
@@ -1389,8 +1403,9 @@ void main() {
   });
 
   group('Drafts', () {
-    testWidgets('the whole draft card opens the New Customer page',
-        (tester) async {
+    testWidgets('the whole draft card opens the New Customer page', (
+      tester,
+    ) async {
       final prefs = await AppPreferences.load();
       await prefs.upsertDraft(
         CustomerDraft(
@@ -1424,8 +1439,9 @@ void main() {
   });
 
   group('Profile edit mode', () {
-    testWidgets('package items are editable and saved with the customer',
-        (tester) async {
+    testWidgets('package items are editable and saved with the customer', (
+      tester,
+    ) async {
       final store = _seedStore();
       await _pumpApp(tester, store, initialLocation: '/customer/CUS-0001');
 
@@ -1446,8 +1462,9 @@ void main() {
       expect(updated.remainingBalance, 2000);
     });
 
-    testWidgets('a total below the amount already paid is blocked',
-        (tester) async {
+    testWidgets('a total below the amount already paid is blocked', (
+      tester,
+    ) async {
       final store = _seedStore();
       await _pumpApp(tester, store, initialLocation: '/customer/CUS-0001');
 
@@ -1459,8 +1476,10 @@ void main() {
       await tester.tap(find.byTooltip('Save changes'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('lower than the amount already paid'),
-          findsOneWidget);
+      expect(
+        find.textContaining('lower than the amount already paid'),
+        findsOneWidget,
+      );
       expect(store.getCustomerById('CUS-0001')!.totalPackageCost, 2000);
     });
   });
@@ -1548,8 +1567,9 @@ void main() {
       expect(again, hasLength(2));
     });
 
-    testWidgets('the delayed accounts page reports how many days are late',
-        (tester) async {
+    testWidgets('the delayed accounts page reports how many days are late', (
+      tester,
+    ) async {
       final store = CustomerStore();
       store.addCustomer(
         _customer(
@@ -1562,13 +1582,61 @@ void main() {
       );
       await _pumpApp(tester, store, initialLocation: '/delayed');
 
-      expect(find.textContaining('1 day(s) passed due'), findsWidgets);
+      // The list stays compact, like the Paid tab.
+      expect(find.text('1 day(s) past due'), findsOneWidget);
+      expect(find.text('View Profile'), findsNothing);
+      expect(find.text('Restore'), findsNothing);
+
+      // Tapping the row opens the detail page with the full information.
+      await tester.tap(find.text('Late Payer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Delayed Account'), findsOneWidget);
+      expect(find.text('Account details'), findsOneWidget);
+      expect(find.text('1'), findsWidgets);
+      expect(find.text('Restore to active accounts'), findsOneWidget);
+    });
+
+    test('every staff member is notified when the staff alert cannot be '
+        'written', () async {
+      final repository = FakeFirestoreRepository()
+        ..failCreateForAudienceRole = 'staff';
+      repository.staffList.add(
+        StaffRequest(
+          uid: 'staff-1',
+          name: 'Sam Staff',
+          email: 'sam@cipms.test',
+          requestedAt: DateTime.now(),
+        ),
+      );
+      final store = CustomerStore(repository: repository);
+      await store.addCustomer(
+        _customer(
+          id: 'CUS-9006',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      );
+      await store.reload();
+      await Future<void>.delayed(Duration.zero);
+
+      await store.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      expect(overdue.any((n) => n.audienceRole == 'admin'), isTrue);
+      expect(overdue.any((n) => n.recipientUid == 'staff-1'), isTrue);
+      expect(store.lastOverdueError, isNotNull);
     });
   });
 
   group('Payment and layout polish', () {
-    testWidgets('a fully paid account cannot record another payment',
-        (tester) async {
+    testWidgets('a fully paid account cannot record another payment', (
+      tester,
+    ) async {
       final store = CustomerStore();
       store.addCustomer(
         _customer(
@@ -1612,6 +1680,90 @@ void main() {
 
       expect(find.text('PAID & AWAITING APPROVAL'), findsOneWidget);
       expect(find.text('FULLY PAID'), findsNothing);
+    });
+  });
+
+  group('Tables fill their card', () {
+    double cardInnerWidth(WidgetTester tester, Finder table) {
+      final cardFinder = find
+          .ancestor(of: table, matching: find.byType(Card))
+          .first;
+      final card = tester.widget<Card>(cardFinder);
+      final margin = card.margin ?? EdgeInsets.zero;
+      return tester.getRect(cardFinder).width -
+          margin.resolve(TextDirection.ltr).horizontal;
+    }
+
+    testWidgets('the dashboard table fills the card width', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store);
+
+      final table = find.byType(CustomerTable);
+      expect(table, findsOneWidget);
+      expect(
+        tester.getRect(table).width,
+        closeTo(cardInnerWidth(tester, table), 1),
+      );
+    });
+
+    testWidgets('the all customers table fills the card width', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/search');
+
+      final table = find.byType(CustomerTable);
+      expect(table, findsOneWidget);
+      expect(
+        tester.getRect(table).width,
+        closeTo(cardInnerWidth(tester, table), 1),
+      );
+    });
+
+    testWidgets('the archive table fills the card width', (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0011',
+          name: 'Archived Client',
+          cost: 800,
+          paid: 800,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      final table = find.byType(ArchiveTable);
+      expect(table, findsOneWidget);
+      expect(
+        tester.getRect(table).width,
+        closeTo(cardInnerWidth(tester, table), 1),
+      );
+    });
+
+    testWidgets('the dashboard and archive tables measure the same', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0012',
+          name: 'Archived Client',
+          cost: 800,
+          paid: 800,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store);
+      await tester.tap(find.byTooltip('Open menu'));
+      await tester.pumpAndSettle();
+      final dashboardWidth = tester.getRect(find.byType(CustomerTable)).width;
+
+      await tester.ensureVisible(find.text('Completed / Archive').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Completed / Archive').last);
+      await tester.pumpAndSettle();
+
+      final archiveWidth = tester.getRect(find.byType(ArchiveTable)).width;
+      expect(archiveWidth, closeTo(dashboardWidth, 1));
     });
   });
 }

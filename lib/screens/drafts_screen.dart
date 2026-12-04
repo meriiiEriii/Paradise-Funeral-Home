@@ -44,22 +44,19 @@ class _DraftsScreenState extends State<DraftsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageHeader(
-                icon: Icons.inventory_outlined,
-                title: 'Drafts',
-                              ),
+              const PageHeader(icon: Icons.inventory_outlined, title: 'Drafts'),
               const SizedBox(height: 20),
               if (_drafts.isEmpty)
-                  Card(
-                    child: EmptyState(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'No drafts',
-                      message:
-                          'When you back out of the New Customer page, you can '
-                          'save the unfinished information here and continue '
-                          'later by tapping the draft.',
-                    ),
-                  )
+                Card(
+                  child: EmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    title: 'No drafts',
+                    message:
+                        'When you back out of the New Customer page, you can '
+                        'save the unfinished information here and continue '
+                        'later by tapping the draft.',
+                  ),
+                )
               else
                 for (final draft in _drafts) ...[
                   _buildDraftCard(context, draft),
@@ -142,11 +139,7 @@ class _DraftsScreenState extends State<DraftsScreen> {
                 onPressed: () => _delete(draft),
               ),
               const SizedBox(width: 4),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 22,
-                color: palette.muted,
-              ),
+              Icon(Icons.chevron_right_rounded, size: 22, color: palette.muted),
             ],
           ),
         ),

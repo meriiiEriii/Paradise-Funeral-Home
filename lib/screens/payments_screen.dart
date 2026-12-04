@@ -47,14 +47,14 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
     try {
       await action();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Payment request updated.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Payment request updated.')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -137,10 +137,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageHeader(
-                icon: Icons.payments_rounded,
-                title: 'Payments',
-                              ),
+              const PageHeader(icon: Icons.payments_rounded, title: 'Payments'),
               const SizedBox(height: 20),
               if (requests.isEmpty)
                 Card(
@@ -321,7 +318,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
                       onPressed: _busy ? null : () => _approvePayment(request),
                       icon: const Icon(Icons.check_rounded, size: 17),
                       label: Text(
-                        isFull ? 'Approve full payment' : 'Approve partial payment',
+                        isFull
+                            ? 'Approve full payment'
+                            : 'Approve partial payment',
                       ),
                     ),
                   ],
@@ -333,6 +332,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> {
       ),
     );
   }
+
   String _formatDateTime(DateTime date) {
     const months = [
       'Jan',

@@ -3,17 +3,36 @@ import 'package:flutter/material.dart';
 
 import '../models/customer.dart';
 import '../theme/app_theme.dart';
+import 'record_table.dart';
 import 'status_badge.dart';
 
 /// The dashboard-style customer table: sortable columns, zebra rows, hover
 /// highlight, and row tap-to-open. Shared by the Dashboard and the
 /// All Customers page.
+///
+/// The table fills the width of the card it sits in, so it never leaves empty
+/// space on either side and never needs side scrolling on desktop.
 class CustomerTable extends StatelessWidget {
   final List<Customer> customers;
   final int? sortColumnIndex;
   final bool sortAscending;
-  final DataColumnSortCallback onSort;
+  final void Function(int columnIndex, bool ascending) onSort;
   final ValueChanged<Customer> onRowTap;
+
+  static const List<RecordColumn> _columns = [
+    RecordColumn('DATE ADDED', width: 82, sortable: true),
+    RecordColumn('CUSTOMER', flex: 16),
+    RecordColumn('ADDRESS', flex: 15),
+    RecordColumn('CONTACT', width: 94),
+    RecordColumn('PACKAGE', flex: 12),
+    RecordColumn('COST', width: 82, numeric: true, sortable: true),
+    RecordColumn('PAID', width: 82, numeric: true, sortable: true),
+    RecordColumn('BALANCE', width: 88, numeric: true, sortable: true),
+    RecordColumn('STATUS', width: 124, sortable: true),
+    RecordColumn('REMARKS', flex: 12),
+    RecordColumn('DUE DATE', width: 88, sortable: true),
+    RecordColumn('DAYS LEFT', width: 74),
+  ];
 
   const CustomerTable({
     super.key,
@@ -26,126 +45,92 @@ class CustomerTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DataTable(
-      columnSpacing: 14,
-      horizontalMargin: 12,
+    return RecordTable(
+      columns: _columns,
       sortColumnIndex: sortColumnIndex,
       sortAscending: sortAscending,
-      showCheckboxColumn: false,
-      columns: [
-        DataColumn(label: const Text('DATE ADDED'), onSort: onSort),
-        const DataColumn(label: Text('CUSTOMER')),
-        const DataColumn(label: Text('ADDRESS')),
-        const DataColumn(label: Text('CONTACT')),
-        const DataColumn(label: Text('PACKAGE')),
-        DataColumn(label: const Text('COST'), numeric: true, onSort: onSort),
-        DataColumn(label: const Text('PAID'), numeric: true, onSort: onSort),
-        DataColumn(
-          label: const Text('BALANCE'),
-          numeric: true,
-          onSort: onSort,
-        ),
-        DataColumn(label: const Text('STATUS'), onSort: onSort),
-        const DataColumn(label: Text('REMARKS')),
-        DataColumn(label: const Text('DUE DATE'), onSort: onSort),
-        const DataColumn(label: Text('DAYS LEFT')),
-      ],
-      rows: [
-        for (var index = 0; index < customers.length; index++)
-          _buildRow(context, customers[index], index),
-      ],
+      onSort: onSort,
+      onRowTap: (index) => onRowTap(customers[index]),
+      rows: [for (final customer in customers) _buildRow(context, customer)],
     );
   }
 
-  DataRow _buildRow(BuildContext context, Customer c, int index) {
+  List<Widget> _buildRow(BuildContext context, Customer c) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final palette = AppPalette.of(context);
-    final zebra = palette.surfaceAlt.withValues(alpha: 0.42);
 
-    return DataRow(
-      color: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.hovered)) {
-          return scheme.primary.withValues(alpha: 0.055);
-        }
-        return index.isEven ? null : zebra;
-      }),
-      onSelectChanged: (_) => onRowTap(c),
-      cells: [
-        DataCell(Text(
-          _formatDate(c.dateAdded),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 12,
-            color: palette.muted,
-          ),
-        )),
-        DataCell(
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                c.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12.5,
-                ),
-              ),
-              Text(
-                c.id,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: palette.muted,
-                  fontSize: 10,
-                ),
-              ),
-            ],
-          ),
+    return [
+      Text(
+        _formatDate(c.dateAdded),
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11.5,
+          color: palette.muted,
         ),
-        DataCell(_constrainedText(context, c.address)),
-        DataCell(Text(
-          c.contactNumber,
-          style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
-        )),
-        DataCell(_constrainedText(context, c.package)),
-        DataCell(Text(
-          formatPeso(c.totalPackageCost),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
+      ),
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            c.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontSize: 11.5,
+            ),
           ),
-        )),
-        DataCell(Text(
-          formatPeso(c.amountPaid),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: palette.success,
+          Text(
+            c.id,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: palette.muted,
+              fontSize: 9.5,
+            ),
           ),
-        )),
-        DataCell(Text(
-          formatPeso(c.remainingBalance),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: c.remainingBalance > 0 ? palette.danger : palette.success,
-          ),
-        )),
-        DataCell(AccountStatusBadge(status: c.accountStatus)),
-        DataCell(_constrainedText(context, c.remarks, fallback: '—')),
-        DataCell(Text(
-          _formatDate(c.dueDate),
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 12,
-            color: palette.muted,
-          ),
-        )),
-        DataCell(_daysBadge(context, c)),
-      ],
-    );
+        ],
+      ),
+      _constrainedText(context, c.address),
+      Text(
+        c.contactNumber,
+        style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+      ),
+      _constrainedText(context, c.package),
+      Text(
+        formatPeso(c.totalPackageCost),
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      Text(
+        formatPeso(c.amountPaid),
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+          color: palette.success,
+        ),
+      ),
+      Text(
+        formatPeso(c.remainingBalance),
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: c.remainingBalance > 0 ? palette.danger : palette.success,
+        ),
+      ),
+      AccountStatusBadge(status: c.accountStatus),
+      _constrainedText(context, c.remarks, fallback: '—'),
+      Text(
+        _formatDate(c.dueDate),
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11.5,
+          color: palette.muted,
+        ),
+      ),
+      _daysBadge(context, c),
+    ];
   }
 
   Widget _constrainedText(
@@ -155,16 +140,13 @@ class CustomerTable extends StatelessWidget {
   }) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 150),
-      child: Text(
-        value.isEmpty ? fallback : value,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodySmall?.copyWith(
-          fontSize: 12,
-          color: palette.muted,
-        ),
+    return Text(
+      value.isEmpty ? fallback : value,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: theme.textTheme.bodySmall?.copyWith(
+        fontSize: 11.5,
+        color: palette.muted,
       ),
     );
   }
@@ -179,18 +161,21 @@ class CustomerTable extends StatelessWidget {
         : overdue
         ? palette.danger
         : palette.muted;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(
-        days >= 0 ? '${days}d left' : '${days.abs()}d late',
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 10.5,
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Text(
+          days >= 0 ? '${days}d left' : '${days.abs()}d late',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 10,
+          ),
         ),
       ),
     );

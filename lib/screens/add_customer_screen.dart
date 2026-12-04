@@ -138,13 +138,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     _items
       ..clear()
       ..addAll(
-        draft.items
-            .map(
-              (item) => _ItemEntry(
-                name: item.name,
-                amount: item.amount.toStringAsFixed(2),
-              ),
-            ),
+        draft.items.map(
+          (item) => _ItemEntry(
+            name: item.name,
+            amount: item.amount.toStringAsFixed(2),
+          ),
+        ),
       );
     if (_items.isEmpty) _items.add(_ItemEntry());
   }
@@ -289,34 +288,28 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       _items
         ..clear()
         ..addAll(
-          template.items
-              .map(
-                (item) => _ItemEntry(
-                  name: item.name,
-                  amount: item.amount.toStringAsFixed(2),
-                ),
-              ),
+          template.items.map(
+            (item) => _ItemEntry(
+              name: item.name,
+              amount: item.amount.toStringAsFixed(2),
+            ),
+          ),
         );
       if (_items.isEmpty) _items.add(_ItemEntry());
     });
   }
 
   Future<void> _createPackage() async {
-    final saved = await showPackageEditorDialog(
-      context,
-      store: widget.store,
-    );
+    final saved = await showPackageEditorDialog(context, store: widget.store);
     if (saved == null || !mounted) return;
     _selectTemplate(saved.id);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Package "${saved.name}" created.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Package "${saved.name}" created.')));
   }
 
   Future<void> _editSelectedPackage() async {
-    final template = widget.store.getPackageTemplateById(
-      _selectedTemplateId,
-    );
+    final template = widget.store.getPackageTemplateById(_selectedTemplateId);
     if (template == null) return;
     final saved = await showPackageEditorDialog(
       context,
@@ -336,9 +329,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       return;
     }
     _selectTemplate(saved.id);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Package "${saved.name}" updated.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Package "${saved.name}" updated.')));
   }
 
   /// Capitalizes the first letter of every word ("juan dela cruz" ->
@@ -483,7 +476,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                       const PageHeader(
                         icon: Icons.person_add_alt_1_rounded,
                         title: 'New Customer',
-                                              ),
+                      ),
                       const SizedBox(height: 20),
                       LayoutBuilder(
                         builder: (context, constraints) {
@@ -573,8 +566,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               Icons.person_outline_rounded,
               textCapitalization: TextCapitalization.words,
               onChanged: (_) => _autoCapitalize(_firstNameCtrl),
-              validator: (v) =>
-                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+              validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
             ),
             _buildField(
               'Last Name',
@@ -582,8 +574,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               Icons.person_outline_rounded,
               textCapitalization: TextCapitalization.words,
               onChanged: (_) => _autoCapitalize(_lastNameCtrl),
-              validator: (v) =>
-                  (v?.trim().isEmpty ?? true) ? 'Required' : null,
+              validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
             ),
           ]),
           const SizedBox(height: 14),
@@ -756,11 +747,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
               padding: const EdgeInsets.only(top: 4),
               child: IconButton(
                 tooltip: 'Edit package',
-                icon: Icon(
-                  Icons.edit_outlined,
-                  size: 21,
-                  color: palette.muted,
-                ),
+                icon: Icon(Icons.edit_outlined, size: 21, color: palette.muted),
                 onPressed: _editSelectedPackage,
               ),
             ),

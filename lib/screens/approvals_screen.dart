@@ -139,9 +139,9 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -200,10 +200,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
         Expanded(
           child: TabBarView(
             controller: _tabs,
-            children: [
-              _buildRequests(requests),
-              _buildHistory(history),
-            ],
+            children: [_buildRequests(requests), _buildHistory(history)],
           ),
         ),
       ],
@@ -236,7 +233,8 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
             : ListView.separated(
                 padding: const EdgeInsets.all(20),
                 itemCount: requests.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 14),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 14),
                 itemBuilder: (context, index) =>
                     _buildRequestCard(requests[index]),
               ),
@@ -265,8 +263,10 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
             : ListView.separated(
                 padding: const EdgeInsets.all(20),
                 itemCount: history.length,
-                separatorBuilder: (context, index) => const SizedBox(height: 14),
-                itemBuilder: (context, index) => _buildHistoryCard(history[index]),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 14),
+                itemBuilder: (context, index) =>
+                    _buildHistoryCard(history[index]),
               ),
       ),
     );
@@ -439,9 +439,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    approved
-                        ? Icons.verified_outlined
-                        : Icons.cancel_outlined,
+                    approved ? Icons.verified_outlined : Icons.cancel_outlined,
                     size: 20,
                     color: statusColor,
                   ),
@@ -508,18 +506,10 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
                 _formatDateTime(request.reviewedAt!),
               ),
             if (request.requestedByEmail.isNotEmpty)
-              _historyRow(
-                context,
-                'Requested by',
-                request.requestedByEmail,
-              ),
+              _historyRow(context, 'Requested by', request.requestedByEmail),
             if (request.reviewedByEmail != null &&
                 request.reviewedByEmail!.isNotEmpty)
-              _historyRow(
-                context,
-                'Reviewed by',
-                request.reviewedByEmail!,
-              ),
+              _historyRow(context, 'Reviewed by', request.reviewedByEmail!),
             if (request.reviewNote.isNotEmpty)
               _historyRow(context, 'Note', request.reviewNote),
           ],

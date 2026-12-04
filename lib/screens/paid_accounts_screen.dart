@@ -49,17 +49,22 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
     final paid = widget.store.paidCustomers;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+      padding: const EdgeInsets.fromLTRB(
+        kContentGutter,
+        20,
+        kContentGutter,
+        28,
+      ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
+          constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const PageHeader(
                 icon: Icons.task_alt_outlined,
                 title: 'Paid Accounts',
-                              ),
+              ),
               const SizedBox(height: 20),
               if (paid.isEmpty)
                 Card(
@@ -92,68 +97,112 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
         borderRadius: BorderRadius.circular(14),
         onTap: () => context.push('/paid/${customer.id}'),
         child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: palette.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.hourglass_top_rounded,
-                  size: 21,
-                  color: palette.warning,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      customer.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      customer.id,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: palette.muted,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final narrow = constraints.maxWidth < 360;
+              final identity = Row(
                 children: [
-                  Text(
-                    '${formatPeso(customer.amountPaid)} paid',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: palette.success,
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: palette.warning.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      Icons.hourglass_top_rounded,
+                      size: 19,
+                      color: palette.warning,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Awaiting approval',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.muted,
-                      fontSize: 10.5,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          customer.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          customer.id,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                            letterSpacing: 0.6,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: palette.muted),
-            ],
+              );
+              final summary = Column(
+                crossAxisAlignment: narrow
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    '${formatPeso(customer.amountPaid)} paid',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: palette.success,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Awaiting approval',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: palette.muted,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              );
+              final chevron = Icon(
+                Icons.chevron_right_rounded,
+                color: palette.muted,
+              );
+
+              if (narrow) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: identity),
+                        const SizedBox(width: 8),
+                        chevron,
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    summary,
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(child: identity),
+                  Flexible(child: summary),
+                  const SizedBox(width: 8),
+                  chevron,
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -278,11 +327,7 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
                 'TOTAL PAID',
                 formatPeso(customer.amountPaid),
               ),
-              _summaryStat(
-                context,
-                'TOTAL DUE',
-                formatPeso(customer.totalDue),
-              ),
+              _summaryStat(context, 'TOTAL DUE', formatPeso(customer.totalDue)),
               _summaryStat(
                 context,
                 'BALANCE',
@@ -299,12 +344,14 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
                 color: Colors.white.withValues(alpha: 0.9),
               ),
               const SizedBox(width: 7),
-              Text(
-                'Fully paid — verify the details below before approving.',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: Text(
+                  'Fully paid — verify the details below before approving.',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -391,19 +438,10 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
             row('Address', customer.address),
             row('Contact', customer.contactNumber),
             row('Package', customer.package),
-            row(
-              'Package cost',
-              formatPeso(customer.totalPackageCost),
-            ),
+            row('Package cost', formatPeso(customer.totalPackageCost)),
             if (customer.approvedDiscount > 0)
-              row(
-                'Discount',
-                '-${formatPeso(customer.approvedDiscount)}',
-              ),
-            row(
-              'Due date',
-              _formatDate(customer.dueDate),
-            ),
+              row('Discount', '-${formatPeso(customer.approvedDiscount)}'),
+            row('Due date', _formatDate(customer.dueDate)),
             if (customer.remarks.isNotEmpty) row('Remarks', customer.remarks),
           ],
         ),
@@ -480,11 +518,10 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
                                 children: [
                                   Text(
                                     formatPeso(payment.amount),
-                                    style: theme.textTheme.bodyMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                        ),
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                   const SizedBox(height: 1),
                                   Text(
@@ -495,11 +532,10 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
                                       if (payment.recordedByEmail.isNotEmpty)
                                         'by ${payment.recordedByEmail}',
                                     ].join(' · '),
-                                    style: theme.textTheme.labelSmall
-                                        ?.copyWith(
-                                          color: palette.muted,
-                                          fontSize: 10.5,
-                                        ),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: palette.muted,
+                                      fontSize: 10.5,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -597,9 +633,9 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) setState(() => _approving = false);
     }

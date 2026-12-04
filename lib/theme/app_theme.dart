@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 
+/// The shared maximum content width used by the table screens so the
+/// Dashboard, the All Customers page and the Completed / Archive page all
+/// measure exactly the same.
+const double kContentMaxWidth = 1240;
+
+/// The shared horizontal gutter used by those screens.
+const double kContentGutter = 20;
+
 class AppColors {
   AppColors._();
 
@@ -374,9 +382,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: scheme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: const TextStyle(
             fontFamily: 'PlusJakartaSans',
             fontWeight: FontWeight.w600,
@@ -387,9 +393,7 @@ class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           highlightColor: scheme.primary.withValues(alpha: 0.08),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(

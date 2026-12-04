@@ -431,6 +431,14 @@ service cloud.firestore {
             && request.resource.data.audienceRole in ['staff', 'admin']
             && exists(customerPath(request.resource.data.customerId))
           ) || (
+            request.resource.data.type == 'customerOverdue'
+            && request.resource.data.recipientUid is string
+            && (
+              !('audienceRole' in request.resource.data)
+              || request.resource.data.audienceRole == null
+            )
+            && exists(customerPath(request.resource.data.customerId))
+          ) || (
             request.resource.data.type == 'paymentRequested'
             && request.resource.data.audienceRole == 'admin'
             && exists(customerPath(request.resource.data.customerId))

@@ -51,36 +51,32 @@ class CustomerStore extends ChangeNotifier {
     return List.unmodifiable(list);
   }
 
-  List<Customer> get activeCustomers => _customers
-      .where((c) => c.accountStatus == AccountStatus.active)
-      .toList()
-    ..sort(_newestFirst);
+  List<Customer> get activeCustomers =>
+      _customers.where((c) => c.accountStatus == AccountStatus.active).toList()
+        ..sort(_newestFirst);
 
   /// Accounts whose due date has passed and that still owe a balance.
-  List<Customer> get delayedCustomers => _customers
-      .where((c) => c.isPastDue)
-      .toList()
-    ..sort(_newestFirst);
+  List<Customer> get delayedCustomers =>
+      _customers.where((c) => c.isPastDue).toList()..sort(_newestFirst);
 
-  List<Customer> get completedCustomers => _customers
-      .where((c) => c.accountStatus == AccountStatus.completed)
-      .toList()
-    ..sort(_newestFirst);
+  List<Customer> get completedCustomers =>
+      _customers
+          .where((c) => c.accountStatus == AccountStatus.completed)
+          .toList()
+        ..sort(_newestFirst);
 
   /// Fully paid accounts awaiting admin approval for the archive.
-  List<Customer> get paidCustomers => _customers
-      .where((c) => c.accountStatus == AccountStatus.paid)
-      .toList()
-    ..sort(_newestFirst);
+  List<Customer> get paidCustomers =>
+      _customers.where((c) => c.accountStatus == AccountStatus.paid).toList()
+        ..sort(_newestFirst);
 
   int get paidCustomerCount => paidCustomers.length;
 
   List<DiscountRequest> get discountRequests =>
       List.unmodifiable(_discountRequests);
 
-  List<DiscountRequest> get pendingDiscountRequests => _discountRequests
-      .where((request) => request.isPending)
-      .toList();
+  List<DiscountRequest> get pendingDiscountRequests =>
+      _discountRequests.where((request) => request.isPending).toList();
 
   int get pendingDiscountRequestCount => pendingDiscountRequests.length;
 
@@ -93,14 +89,13 @@ class CustomerStore extends ChangeNotifier {
   int get staffCount => _staffList.length;
 
   List<PackageTemplate> get packageTemplates {
-    final list = [..._packageTemplates]..sort(
-      (a, b) {
+    final list = [..._packageTemplates]
+      ..sort((a, b) {
         final aNum = int.tryParse(a.name.replaceAll(RegExp(r'\D'), ''));
         final bNum = int.tryParse(b.name.replaceAll(RegExp(r'\D'), ''));
         if (aNum != null && bNum != null) return aNum.compareTo(bNum);
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      },
-    );
+      });
     return List.unmodifiable(list);
   }
 
@@ -158,8 +153,7 @@ class CustomerStore extends ChangeNotifier {
     return _notifications
         .where(
           (notification) =>
-              notification.isVisibleTo(user) &&
-              !notification.isReadBy(user),
+              notification.isVisibleTo(user) && !notification.isReadBy(user),
         )
         .length;
   }
@@ -168,9 +162,10 @@ class CustomerStore extends ChangeNotifier {
   int get totalDelayedCustomers => delayedCustomers.length;
   int get totalCompletedCustomers => completedCustomers.length;
 
-  double get totalRevenue =>
-      [...activeCustomers, ...delayedCustomers]
-          .fold(0.0, (sum, c) => sum + c.totalDue);
+  double get totalRevenue => [
+    ...activeCustomers,
+    ...delayedCustomers,
+  ].fold(0.0, (sum, c) => sum + c.totalDue);
 
   /// Accounts whose due date has passed and that still owe a balance.
   int get overdueCount => delayedCustomers.length;
@@ -617,9 +612,7 @@ class CustomerStore extends ChangeNotifier {
       requestedAt: DateTime.now(),
     );
     _discountRequests.insert(0, request);
-    _customers[index] = customer.copyWith(
-      pendingDiscountRequestId: request.id,
-    );
+    _customers[index] = customer.copyWith(pendingDiscountRequestId: request.id);
     _notifications.insert(
       0,
       AppNotification(
@@ -676,7 +669,8 @@ class CustomerStore extends ChangeNotifier {
       );
     }
 
-    final newDiscount = customer.approvedDiscountCentavos + request.amountCentavos;
+    final newDiscount =
+        customer.approvedDiscountCentavos + request.amountCentavos;
     final newTotalDue = (customer.totalPackageCostCentavos - newDiscount).clamp(
       0,
       customer.totalPackageCostCentavos,
@@ -780,10 +774,7 @@ class CustomerStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> markNotificationUnread(
-    String notificationId,
-    String uid,
-  ) async {
+  Future<void> markNotificationUnread(String notificationId, String uid) async {
     if (_repository != null) {
       await _repository.markNotificationUnread(notificationId);
       return;
@@ -1033,9 +1024,8 @@ class CustomerStore extends ChangeNotifier {
     final index = _customers.indexWhere((c) => c.id == customerId);
     if (index == -1) return;
     final customer = _customers[index];
-    final totalPaid =
-        (_localPayments[customerId] ?? const <PaymentEntry>[])
-            .fold(0.0, (sum, p) => sum + p.amount);
+    final totalPaid = (_localPayments[customerId] ?? const <PaymentEntry>[])
+        .fold(0.0, (sum, p) => sum + p.amount);
     final updated = customer.copyWith(amountPaid: totalPaid);
     _customers[index] = updated.remainingBalance <= 0
         ? updated.copyWith(
@@ -1089,7 +1079,8 @@ class CustomerStore extends ChangeNotifier {
   String _nextNotificationId() {
     var next = _notifications.length + 1;
     while (_notifications.any(
-      (notification) => notification.id == 'NT-${next.toString().padLeft(4, '0')}',
+      (notification) =>
+          notification.id == 'NT-${next.toString().padLeft(4, '0')}',
     )) {
       next += 1;
     }
@@ -1115,6 +1106,10 @@ class CustomerStore extends ChangeNotifier {
 
   final Map<String, String> _overdueNotifiedOn = {};
 
+  /// The last problem hit while writing an overdue announcement. It is kept
+  /// for diagnostics so a permissions problem is never silently swallowed.
+  String? lastOverdueError;
+
   bool _hasOverdueNotificationToday(String customerId, DateTime now) {
     return _notifications.any(
       (notification) =>
@@ -1135,32 +1130,78 @@ class CustomerStore extends ChangeNotifier {
     final days = customer.daysPastDue;
     final message =
         '${customer.name} (${customer.id}) is now $days day(s) past due.';
-    for (final audience in const ['admin', 'staff']) {
-      _notifications.insert(
-        0,
-        AppNotification(
-          id: _nextNotificationId(),
-          type: AppNotificationType.customerOverdue,
-          title: 'Account past due',
-          message: message,
-          audienceRole: audience,
-          customerId: customer.id,
-          createdAt: now,
-          createdByUid: 'system',
-        ),
+
+    // The admin copy.
+    await _writeOverdue(
+      repository,
+      message: message,
+      customerId: customer.id,
+      audienceRole: 'admin',
+      now: now,
+    );
+
+    // The staff copy. If the shared staff announcement cannot be written,
+    // every known staff member is notified directly instead.
+    final staffWritten = await _writeOverdue(
+      repository,
+      message: message,
+      customerId: customer.id,
+      audienceRole: 'staff',
+      now: now,
+    );
+    if (staffWritten) return;
+
+    for (final staff in staffList) {
+      await _writeOverdue(
+        repository,
+        message: message,
+        customerId: customer.id,
+        recipientUid: staff.uid,
+        now: now,
       );
+    }
+  }
+
+  /// Writes one overdue announcement and returns whether it made it to the
+  /// shared database. A failed write is retried once and then reported.
+  Future<bool> _writeOverdue(
+    CustomerRepository repository, {
+    required String message,
+    required String customerId,
+    required DateTime now,
+    String? audienceRole,
+    String? recipientUid,
+  }) async {
+    final notification = AppNotification(
+      id: _nextNotificationId(),
+      type: AppNotificationType.customerOverdue,
+      title: 'Account past due',
+      message: message,
+      audienceRole: audienceRole,
+      recipientUid: recipientUid,
+      customerId: customerId,
+      createdAt: now,
+      createdByUid: 'system',
+    );
+    _notifications.insert(0, notification);
+
+    for (var attempt = 0; attempt < 2; attempt++) {
       try {
         await repository.createNotification(
           type: AppNotificationType.customerOverdue,
           title: 'Account past due',
           message: message,
-          customerId: customer.id,
-          audienceRole: audience,
+          customerId: customerId,
+          audienceRole: audienceRole,
+          recipientUid: recipientUid,
         );
-      } catch (_) {
-        // The announcement is best-effort.
+        return true;
+      } catch (error) {
+        lastOverdueError = error.toString();
+        debugPrint('Overdue notification write failed: $error');
       }
     }
+    return false;
   }
 
   void applyBusinessRules() {

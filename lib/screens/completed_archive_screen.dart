@@ -102,10 +102,15 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          padding: const EdgeInsets.fromLTRB(
+            kContentGutter,
+            20,
+            kContentGutter,
+            0,
+          ),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1240),
+              constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
               child: _buildHeader(),
             ),
           ),
@@ -122,7 +127,7 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
     return PageHeader(
       icon: Icons.inventory_2_outlined,
       title: 'Completed / Archive',
-            accent: palette.success,
+      accent: palette.success,
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
@@ -158,9 +163,14 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
 
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1240),
+        constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
         child: Card(
-          margin: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          margin: const EdgeInsets.fromLTRB(
+            kContentGutter,
+            16,
+            kContentGutter,
+            24,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -214,16 +224,11 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                     );
                     final searchField = TextField(
                       controller: _searchCtrl,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: 'Search archived accounts...',
-                        prefixIcon: const Icon(
-                          Icons.search_rounded,
-                          size: 18,
-                        ),
+                        prefixIcon: const Icon(Icons.search_rounded, size: 18),
                         prefixIconColor: theme.colorScheme.primary,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -262,18 +267,15 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                         message: 'Try a different name, contact number, or ID.',
                       )
                     : SingleChildScrollView(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: ArchiveTable(
-                            customers: _results,
-                            sortColumnIndex: _sortColumnIndex,
-                            sortAscending: _sortAscending,
-                            onSort: _onSort,
-                            onRowTap: _openProfile,
-                            onRestore: _confirmRestore,
-                            onDelete: _confirmDelete,
-                            canEdit: widget.canEdit,
-                          ),
+                        child: ArchiveTable(
+                          customers: _results,
+                          sortColumnIndex: _sortColumnIndex,
+                          sortAscending: _sortAscending,
+                          onSort: _onSort,
+                          onRowTap: _openProfile,
+                          onRestore: _confirmRestore,
+                          onDelete: _confirmDelete,
+                          canEdit: widget.canEdit,
                         ),
                       ),
               ),

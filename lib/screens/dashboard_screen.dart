@@ -52,11 +52,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   List<String> get _availableYears {
-    final years = widget.store.allCustomers
-        .map((c) => c.dateAdded.year)
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.compareTo(a));
+    final years =
+        widget.store.allCustomers.map((c) => c.dateAdded.year).toSet().toList()
+          ..sort((a, b) => b.compareTo(a));
     return years.map((year) => year.toString()).toList();
   }
 
@@ -110,9 +108,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           break;
       }
       if (_addressQuery.isNotEmpty &&
-          !c.address.toLowerCase().contains(
-            _addressQuery.toLowerCase(),
-          )) {
+          !c.address.toLowerCase().contains(_addressQuery.toLowerCase())) {
         return false;
       }
       if (_yearFilter != 'all' && c.dateAdded.year.toString() != _yearFilter) {
@@ -293,9 +289,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final horizontal = constraints.maxWidth >= 720 ? 24.0 : 16.0;
-        final contentWidth = constraints.maxWidth > 1440
-            ? 1440.0
+        final horizontal = constraints.maxWidth >= 720 ? kContentGutter : 16.0;
+        final contentWidth = constraints.maxWidth > kContentMaxWidth
+            ? kContentMaxWidth
             : constraints.maxWidth;
         final scrollingPage =
             constraints.maxWidth < 900 || constraints.maxHeight < 640;
@@ -331,12 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 if (_showImportBanner)
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      horizontal,
-                      20,
-                      horizontal,
-                      0,
-                    ),
+                    padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 0),
                     child: _buildImportBanner(),
                   ),
                 Padding(
@@ -439,8 +430,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     controller: _searchCtrl,
                     style: theme.textTheme.bodyMedium,
                     decoration: InputDecoration(
-                      hintText:
-                          'Search accounts by name, contact, or ID',
+                      hintText: 'Search accounts by name, contact, or ID',
                       prefixIcon: const Icon(Icons.search_rounded, size: 20),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
@@ -748,9 +738,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildBody(List<Customer> customers) {
     if (widget.store.isLoading && widget.store.allCustomers.isEmpty) {
-      return const Card(
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const Card(child: Center(child: CircularProgressIndicator()));
     }
 
     if (widget.store.error != null && widget.store.allCustomers.isEmpty) {
@@ -850,9 +838,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ),
                     ),
-                    if (constraints.maxWidth >= 420) ...[
-                      const Spacer(),
-                    ],
+                    if (constraints.maxWidth >= 420) ...[const Spacer()],
                   ],
                 );
               },
@@ -861,15 +847,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Divider(height: 1, color: palette.border),
           Expanded(
             child: SingleChildScrollView(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: CustomerTable(
-                  customers: customers,
-                  sortColumnIndex: _sortColumnIndex,
-                  sortAscending: _sortAscending,
-                  onSort: _onSort,
-                  onRowTap: _openProfile,
-                ),
+              child: CustomerTable(
+                customers: customers,
+                sortColumnIndex: _sortColumnIndex,
+                sortAscending: _sortAscending,
+                onSort: _onSort,
+                onRowTap: _openProfile,
               ),
             ),
           ),

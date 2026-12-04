@@ -127,7 +127,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             widget.isAdmin
                 ? 'Payment of ${formatPeso(amount)} recorded successfully!'
                 : 'Your ${isFull ? 'full' : 'partial'} payment of '
-                    '${formatPeso(amount)} was sent for admin approval.',
+                      '${formatPeso(amount)} was sent for admin approval.',
           ),
           backgroundColor: const Color(0xFF2E7D32),
         ),
@@ -160,7 +160,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const PageHeader(
                 icon: Icons.payments_rounded,
                 title: 'Process Payment',
-                              ),
+              ),
               const SizedBox(height: 20),
               if (widget.customer == null) _buildSearchCard(),
               if (widget.customer == null) const SizedBox(height: 16),
@@ -296,16 +296,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
           const SizedBox(height: 14),
           _financeInfoRow('Package', c.package),
           const SizedBox(height: 7),
-          _financeInfoRow(
-            'Package cost',
-            formatPeso(c.totalPackageCost),
-          ),
+          _financeInfoRow('Package cost', formatPeso(c.totalPackageCost)),
           if (c.approvedDiscount > 0) ...[
             const SizedBox(height: 7),
-            _financeInfoRow(
-              'Discount',
-              '-${formatPeso(c.approvedDiscount)}',
-            ),
+            _financeInfoRow('Discount', '-${formatPeso(c.approvedDiscount)}'),
           ],
           const SizedBox(height: 7),
           _financeInfoRow('Total due', formatPeso(c.totalDue)),

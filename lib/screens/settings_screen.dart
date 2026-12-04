@@ -39,8 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _emailNotifications = widget.preferences?.loadEmailNotifications() ?? true;
-    _inAppNotifications =
-        widget.preferences?.loadInAppNotifications() ?? true;
+    _inAppNotifications = widget.preferences?.loadInAppNotifications() ?? true;
   }
 
   Future<void> _confirmSignOut() async {
@@ -92,7 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const PageHeader(
                 icon: Icons.settings_outlined,
                 title: 'Settings',
-                              ),
+              ),
               const SizedBox(height: 20),
               _sectionCard(
                 context,
@@ -180,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       context,
                       'In-app notifications',
                       'Discount requests, staff registrations, and paid '
-                      'accounts.',
+                          'accounts.',
                       value: _inAppNotifications,
                       onChanged: (value) {
                         setState(() => _inAppNotifications = value);
@@ -208,14 +207,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'System data',
                 child: Row(
                   children: [
-                    _dataStat(context, 'Active',
-                        widget.store.activeCustomers.length),
-                    _dataStat(context, 'Delayed',
-                        widget.store.delayedCustomers.length),
                     _dataStat(
-                        context, 'Paid', widget.store.paidCustomerCount),
-                    _dataStat(context, 'Archived',
-                        widget.store.completedCustomers.length),
+                      context,
+                      'Active',
+                      widget.store.activeCustomers.length,
+                    ),
+                    _dataStat(
+                      context,
+                      'Delayed',
+                      widget.store.delayedCustomers.length,
+                    ),
+                    _dataStat(context, 'Paid', widget.store.paidCustomerCount),
+                    _dataStat(
+                      context,
+                      'Archived',
+                      widget.store.completedCustomers.length,
+                    ),
                   ],
                 ),
               ),

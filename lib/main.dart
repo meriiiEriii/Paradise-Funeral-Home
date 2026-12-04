@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -295,10 +295,8 @@ class _CIPMSAppState extends State<CIPMSApp> {
             ),
             GoRoute(
               path: '/payments',
-              pageBuilder: (context, state) => _shellPage(
-                state,
-                PaymentsScreen(store: store),
-              ),
+              pageBuilder: (context, state) =>
+                  _shellPage(state, PaymentsScreen(store: store)),
             ),
             GoRoute(
               path: '/paid',
@@ -335,6 +333,18 @@ class _CIPMSAppState extends State<CIPMSApp> {
               store: store,
               user: user,
               customerId: state.pathParameters['id'] ?? '',
+            );
+          },
+        ),
+        GoRoute(
+          path: '/delayed/:id',
+          builder: (context, state) {
+            final user = session.user;
+            if (user == null) return const SizedBox.shrink();
+            return DelayedAccountDetailScreen(
+              store: store,
+              customerId: state.pathParameters['id'] ?? '',
+              canEdit: user.isAdmin,
             );
           },
         ),
@@ -731,83 +741,79 @@ class _HomeScreenState extends State<HomeScreen> {
           : IconButton(
               tooltip: isDashboard ? 'Open menu' : 'Back',
               icon: Icon(
-                isDashboard
-                    ? Icons.menu_rounded
-                    : Icons.arrow_back_rounded,
+                isDashboard ? Icons.menu_rounded : Icons.arrow_back_rounded,
               ),
               onPressed: isDashboard
                   ? () => _scaffoldKey.currentState?.openDrawer()
                   : _handleAppBarBack,
             ),
-        title: Row(
-          children: [
-            const AppLogo(size: 34),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Paradise Funeral Home',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                      letterSpacing: 0.6,
-                    ),
+      title: Row(
+        children: [
+          const AppLogo(size: 34),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Paradise Funeral Home',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    letterSpacing: 0.6,
                   ),
-                  Text(
-                    _title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: palette.muted,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 10.5,
-                      letterSpacing: 0.2,
-                    ),
+                ),
+                Text(
+                  _title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: palette.muted,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 10.5,
+                    letterSpacing: 0.2,
                   ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (widget.currentRoute == 'dashboard')
-            IconButton(
-              tooltip: 'Search',
-              icon: const Icon(Icons.search_rounded),
-              onPressed: () => context.go('/search'),
-            ),
-          IconButton(
-            tooltip: 'Notifications',
-            onPressed: () {
-              // Opening notifications always hides the sidebar.
-              setState(() => _sidebarOpen = false);
-              context.push('/notifications');
-            },
-            icon: Badge(
-              isLabelVisible:
-                  widget.store.unreadNotificationCount(widget.user) > 0,
-              label: Text(
-                '${widget.store.unreadNotificationCount(widget.user)}',
-              ),
-              child: const Icon(Icons.notifications_none_rounded),
+                ),
+              ],
             ),
           ),
-          IconButton(
-            tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-            icon: Icon(
-              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-            ),
-            onPressed: widget.onToggleTheme,
-          ),
-          const SizedBox(width: 6),
         ],
-      );
+      ),
+      actions: [
+        if (widget.currentRoute == 'dashboard')
+          IconButton(
+            tooltip: 'Search',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () => context.go('/search'),
+          ),
+        IconButton(
+          tooltip: 'Notifications',
+          onPressed: () {
+            // Opening notifications always hides the sidebar.
+            setState(() => _sidebarOpen = false);
+            context.push('/notifications');
+          },
+          icon: Badge(
+            isLabelVisible:
+                widget.store.unreadNotificationCount(widget.user) > 0,
+            label: Text('${widget.store.unreadNotificationCount(widget.user)}'),
+            child: const Icon(Icons.notifications_none_rounded),
+          ),
+        ),
+        IconButton(
+          tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+          icon: Icon(
+            isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+          ),
+          onPressed: widget.onToggleTheme,
+        ),
+        const SizedBox(width: 6),
+      ],
+    );
 
     if (isWide) {
       // The New Customer page never shows the sidebar.
@@ -818,10 +824,7 @@ class _HomeScreenState extends State<HomeScreen> {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PreferredSize(
-              preferredSize: appBar.preferredSize,
-              child: appBar,
-            ),
+            PreferredSize(preferredSize: appBar.preferredSize, child: appBar),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -916,10 +919,7 @@ class _HomeScreenState extends State<HomeScreen> {
           icon: Icon(Icons.people_outline_rounded),
           label: 'Customers',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.menu_rounded),
-          label: 'Menu',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.menu_rounded), label: 'Menu'),
       ],
     );
   }

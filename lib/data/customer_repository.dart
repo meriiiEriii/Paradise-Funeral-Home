@@ -28,11 +28,7 @@ abstract class CustomerRepository {
   Future<void> recordPayment(String customerId, double amount, {String? note});
 
   /// Staff-submitted payment awaiting admin approval.
-  Future<void> requestPayment(
-    String customerId,
-    double amount, {
-    String? note,
-  });
+  Future<void> requestPayment(String customerId, double amount, {String? note});
 
   Stream<List<PaymentRequest>> watchPaymentRequests();
 
@@ -58,11 +54,7 @@ abstract class CustomerRepository {
 
   Stream<List<DiscountRequest>> watchDiscountRequests();
 
-  Future<void> requestDiscount(
-    String customerId,
-    double amount,
-    String reason,
-  );
+  Future<void> requestDiscount(String customerId, double amount, String reason);
 
   Future<void> approveDiscountRequest(String requestId, {String? note});
 
@@ -70,13 +62,15 @@ abstract class CustomerRepository {
 
   Stream<List<AppNotification>> watchNotifications({AppRole? viewAs});
 
-  /// Writes a notification for a whole role (admin or staff).
+  /// Writes a notification for a whole role (admin or staff) or for one
+  /// specific account.
   Future<void> createNotification({
     required AppNotificationType type,
     required String title,
     required String message,
     required String customerId,
-    required String audienceRole,
+    String? audienceRole,
+    String? recipientUid,
   });
 
   Future<void> markNotificationRead(String notificationId);
