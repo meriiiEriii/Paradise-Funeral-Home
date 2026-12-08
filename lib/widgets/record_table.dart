@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// The clear space kept between two columns of a [RecordTable].
+const double columnGap = 8;
+
 /// A single column of a [RecordTable].
 class RecordColumn {
   /// The header label.
@@ -99,8 +102,10 @@ class _RecordTableState extends State<RecordTable> {
           ),
           child: Row(
             children: [
-              for (var index = 0; index < widget.columns.length; index++)
+              for (var index = 0; index < widget.columns.length; index++) ...[
+                if (index > 0) const SizedBox(width: columnGap),
                 _buildHeaderCell(context, index),
+              ],
             ],
           ),
         ),
@@ -197,8 +202,10 @@ class _RecordTableState extends State<RecordTable> {
           ),
           child: Row(
             children: [
-              for (var index = 0; index < widget.columns.length; index++)
+              for (var index = 0; index < widget.columns.length; index++) ...[
+                if (index > 0) const SizedBox(width: columnGap),
                 _buildCell(widget.columns[index], widget.rows[rowIndex][index]),
+              ],
             ],
           ),
         ),

@@ -14,6 +14,7 @@ import 'package:inventory/models/staff_request.dart';
 import 'package:inventory/utils/validators.dart';
 import 'package:inventory/widgets/archive_table.dart';
 import 'package:inventory/widgets/customer_table.dart';
+import 'package:inventory/widgets/record_table.dart';
 
 import 'support/fake_auth_session.dart';
 import 'support/fake_firestore_repository.dart';
@@ -1538,8 +1539,22 @@ void main() {
       expect(store.overdueCount, 0);
     });
 
-    test('admin and staff are notified once per day', () async {
+    test('admin and every staff member are notified once per day', () async {
       final repository = FakeFirestoreRepository();
+      repository.staffList.addAll([
+        StaffRequest(
+          uid: 'staff-1',
+          name: 'Sam Staff',
+          email: 'sam@cipms.test',
+          requestedAt: DateTime.now(),
+        ),
+        StaffRequest(
+          uid: 'staff-2',
+          name: 'Sara Staff',
+          email: 'sara@cipms.test',
+          requestedAt: DateTime.now(),
+        ),
+      ]);
       final store = CustomerStore(repository: repository);
       await store.addCustomer(
         _customer(
@@ -1556,15 +1571,21 @@ void main() {
       final overdue = repository.notifications
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
-      expect(overdue, hasLength(2));
-      expect(overdue.map((n) => n.audienceRole).toSet(), {'admin', 'staff'});
+      // One copy for the admins plus one per staff member.
+      expect(overdue, hasLength(3));
+      expect(overdue.where((n) => n.audienceRole == 'admin'), hasLength(1));
+      expect(overdue.where((n) => n.audienceRole == 'staff'), isEmpty);
+      expect(overdue.map((n) => n.recipientUid).whereType<String>().toSet(), {
+        'staff-1',
+        'staff-2',
+      });
       expect(overdue.first.message, contains('2 day(s) past due'));
 
       await store.checkOverdueNotifications();
       final again = repository.notifications
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
-      expect(again, hasLength(2));
+      expect(again, hasLength(3));
     });
 
     testWidgets('the delayed accounts page reports how many days are late', (
@@ -1597,18 +1618,38 @@ void main() {
       expect(find.text('Restore to active accounts'), findsOneWidget);
     });
 
-    test('every staff member is notified when the staff alert cannot be '
-        'written', () async {
-      final repository = FakeFirestoreRepository()
-        ..failCreateForAudienceRole = 'staff';
-      repository.staffList.add(
-        StaffRequest(
-          uid: 'staff-1',
-          name: 'Sam Staff',
-          email: 'sam@cipms.test',
-          requestedAt: DateTime.now(),
+    testWidgets('the delayed summary and chevron sit at the right edge', (
+      tester,
+    ) async {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9004',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 1)),
         ),
       );
+      await _pumpApp(tester, store, initialLocation: '/delayed');
+
+      final row = find
+          .ancestor(
+            of: find.text('1 day(s) past due'),
+            matching: find.byType(GestureDetector),
+          )
+          .first;
+      final rowRect = tester.getRect(row);
+      final textRect = tester.getRect(find.text('1 day(s) past due'));
+
+      // The amount and days block sits at the far right of the row,
+      // followed by the chevron and the row padding.
+      expect(textRect.right, greaterThan(rowRect.right - 60));
+    });
+
+    test('a session without the staff list still alerts the admins', () async {
+      final repository = FakeFirestoreRepository()
+        ..failFetchApprovedStaff = true;
       final store = CustomerStore(repository: repository);
       await store.addCustomer(
         _customer(
@@ -1628,7 +1669,7 @@ void main() {
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
       expect(overdue.any((n) => n.audienceRole == 'admin'), isTrue);
-      expect(overdue.any((n) => n.recipientUid == 'staff-1'), isTrue);
+      expect(overdue.any((n) => n.recipientUid != null), isFalse);
       expect(store.lastOverdueError, isNotNull);
     });
   });
@@ -1764,6 +1805,52 @@ void main() {
 
       final archiveWidth = tester.getRect(find.byType(ArchiveTable)).width;
       expect(archiveWidth, closeTo(dashboardWidth, 1));
+    });
+
+    testWidgets('table columns keep a gap between them', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store);
+
+      int gapCount(Finder table) => find
+          .descendant(
+            of: table,
+            matching: find.byWidgetPredicate(
+              (widget) => widget is SizedBox && widget.width == columnGap,
+            ),
+          )
+          .evaluate()
+          .length;
+
+      // The dashboard table has 12 columns, so every row plus the header
+      // carries 11 gaps.
+      expect(gapCount(find.byType(CustomerTable)), greaterThanOrEqualTo(11));
+    });
+
+    testWidgets('archive columns keep a gap between them', (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0011',
+          name: 'Archived Client',
+          cost: 800,
+          paid: 800,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      final gaps = find
+          .descendant(
+            of: find.byType(ArchiveTable),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is SizedBox && widget.width == columnGap,
+            ),
+          )
+          .evaluate()
+          .length;
+
+      // The archive table has 7 columns -> 6 gaps per row.
+      expect(gaps, greaterThanOrEqualTo(6));
     });
   });
 }

@@ -48,6 +48,10 @@ abstract class CustomerRepository {
 
   Future<void> restoreToActive(Customer customer);
 
+  /// Every approved staff account, used to deliver overdue alerts directly
+  /// to each staff member. Works for any signed-in session.
+  Future<List<StaffRequest>> fetchApprovedStaff();
+
   Future<void> markAsCompleted(Customer customer);
 
   Future<int> importCustomers(List<Customer> customers);

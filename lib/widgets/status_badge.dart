@@ -102,7 +102,7 @@ class AccountStatusBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(7),
@@ -110,9 +110,12 @@ class AccountStatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        softWrap: false,
         style: TextStyle(
           color: color,
-          fontSize: 10.5,
+          fontSize: 10,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.2,
         ),

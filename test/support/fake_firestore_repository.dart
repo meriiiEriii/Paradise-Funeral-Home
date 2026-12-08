@@ -40,6 +40,18 @@ class FakeFirestoreRepository implements CustomerRepository {
   /// used to exercise the fallback path of the overdue announcements.
   String? failCreateForAudienceRole;
 
+  /// When true, `fetchApprovedStaff` throws, simulating a session that
+  /// cannot resolve the staff list.
+  bool failFetchApprovedStaff = false;
+
+  @override
+  Future<List<StaffRequest>> fetchApprovedStaff() async {
+    if (failFetchApprovedStaff) {
+      throw const CustomerRepositoryException('staff lookup unavailable');
+    }
+    return List.of(staffList);
+  }
+
   String nextId(String prefix) =>
       '$prefix${(++_seq).toString().padLeft(20, 'x')}autoId';
 

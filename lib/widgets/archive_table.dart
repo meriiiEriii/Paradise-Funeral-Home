@@ -24,13 +24,13 @@ class ArchiveTable extends StatelessWidget {
   final bool canEdit;
 
   static const List<RecordColumn> _columns = [
-    RecordColumn('DATE ADDED', width: 82, sortable: true),
-    RecordColumn('CUSTOMER', flex: 16),
-    RecordColumn('ADDRESS', flex: 16),
-    RecordColumn('CONTACT', width: 94),
-    RecordColumn('PACKAGE', flex: 14),
-    RecordColumn('COST', width: 88, numeric: true, sortable: true),
-    RecordColumn('ACTIONS', width: 92),
+    RecordColumn('DATE ADDED', width: 72, sortable: true),
+    RecordColumn('CUSTOMER', flex: 14),
+    RecordColumn('ADDRESS', flex: 10),
+    RecordColumn('CONTACT', width: 88),
+    RecordColumn('PACKAGE', flex: 10),
+    RecordColumn('COST', width: 80, numeric: true, sortable: true),
+    RecordColumn('ACTIONS', flex: 6),
   ];
 
   const ArchiveTable({
@@ -124,7 +124,7 @@ class ArchiveTable extends StatelessWidget {
       ),
       if (canEdit)
         Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
             IconButton(
               tooltip: 'Restore to active accounts',

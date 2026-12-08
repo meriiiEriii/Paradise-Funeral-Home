@@ -1140,18 +1140,9 @@ class CustomerStore extends ChangeNotifier {
       now: now,
     );
 
-    // The staff copy. If the shared staff announcement cannot be written,
-    // every known staff member is notified directly instead.
-    final staffWritten = await _writeOverdue(
-      repository,
-      message: message,
-      customerId: customer.id,
-      audienceRole: 'staff',
-      now: now,
-    );
-    if (staffWritten) return;
-
-    for (final staff in staffList) {
+    // One copy per approved staff member, delivered directly so staff
+    // sessions can always read their own notification.
+    for (final staff in await _resolveStaff(repository)) {
       await _writeOverdue(
         repository,
         message: message,
@@ -1159,6 +1150,21 @@ class CustomerStore extends ChangeNotifier {
         recipientUid: staff.uid,
         now: now,
       );
+    }
+  }
+
+  /// The approved staff accounts this session knows about. Admin sessions
+  /// already follow the live staff list; other sessions query the database.
+  Future<List<StaffRequest>> _resolveStaff(
+    CustomerRepository repository,
+  ) async {
+    if (staffList.isNotEmpty) return staffList;
+    try {
+      return await repository.fetchApprovedStaff();
+    } catch (error) {
+      lastOverdueError = error.toString();
+      debugPrint('Resolving staff for overdue alerts failed: $error');
+      return const <StaffRequest>[];
     }
   }
 

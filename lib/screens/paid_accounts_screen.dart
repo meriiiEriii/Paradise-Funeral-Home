@@ -197,7 +197,10 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
               return Row(
                 children: [
                   Expanded(child: identity),
-                  Flexible(child: summary),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 170),
+                    child: summary,
+                  ),
                   const SizedBox(width: 8),
                   chevron,
                 ],

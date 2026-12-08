@@ -20,18 +20,18 @@ class CustomerTable extends StatelessWidget {
   final ValueChanged<Customer> onRowTap;
 
   static const List<RecordColumn> _columns = [
-    RecordColumn('DATE ADDED', width: 82, sortable: true),
+    RecordColumn('DATE ADDED', width: 72, sortable: true),
     RecordColumn('CUSTOMER', flex: 16),
     RecordColumn('ADDRESS', flex: 15),
-    RecordColumn('CONTACT', width: 94),
+    RecordColumn('CONTACT', width: 86),
     RecordColumn('PACKAGE', flex: 12),
-    RecordColumn('COST', width: 82, numeric: true, sortable: true),
-    RecordColumn('PAID', width: 82, numeric: true, sortable: true),
-    RecordColumn('BALANCE', width: 88, numeric: true, sortable: true),
-    RecordColumn('STATUS', width: 124, sortable: true),
+    RecordColumn('COST', width: 74, numeric: true, sortable: true),
+    RecordColumn('PAID', width: 74, numeric: true, sortable: true),
+    RecordColumn('BALANCE', width: 84, numeric: true, sortable: true),
+    RecordColumn('STATUS', width: 168, sortable: true),
     RecordColumn('REMARKS', flex: 12),
-    RecordColumn('DUE DATE', width: 88, sortable: true),
-    RecordColumn('DAYS LEFT', width: 74),
+    RecordColumn('DUE DATE', width: 78, sortable: true),
+    RecordColumn('DAYS LEFT', width: 66),
   ];
 
   const CustomerTable({

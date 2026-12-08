@@ -2,6 +2,7 @@ import '../utils/formatters.dart';
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../auth/app_user.dart';
@@ -1310,6 +1311,23 @@ class FirestoreCustomerRepository implements CustomerRepository {
             });
       });
     });
+  }
+
+  @override
+  Future<List<StaffRequest>> fetchApprovedStaff() async {
+    try {
+      final snapshot = await _firestore
+          .collection(kUsersCollection)
+          .where('role', isEqualTo: 'staff')
+          .where('approvalStatus', isEqualTo: 'approved')
+          .get();
+      final staff = snapshot.docs.map(_staffRequestFromDocument).toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      return staff;
+    } catch (error) {
+      debugPrint('Fetching approved staff failed: $error');
+      return const <StaffRequest>[];
+    }
   }
 
   @override
