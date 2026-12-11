@@ -43,6 +43,9 @@ class RecordColumn {
 /// width of the card it sits in - there is no side scrolling and no empty
 /// space on either side. On very narrow screens the table keeps a minimum
 /// width and scrolls horizontally so the data stays readable.
+///
+/// The table needs a bounded height: the column header stays pinned at the
+/// top while the rows scroll under it.
 class RecordTable extends StatefulWidget {
   final List<RecordColumn> columns;
   final List<List<Widget>> rows;
@@ -92,31 +95,48 @@ class _RecordTableState extends State<RecordTable> {
   }
 
   Widget _buildTable(BuildContext context) {
-    final palette = AppPalette.of(context);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
-          decoration: BoxDecoration(
-            color: palette.surfaceAlt.withValues(alpha: 0.55),
-            border: Border(bottom: BorderSide(color: palette.border)),
-          ),
-          child: Row(
-            children: [
-              for (var index = 0; index < widget.columns.length; index++) ...[
-                if (index > 0)
-                  SizedBox(width: columnGap + widget.columns[index].gapBefore),
-                _buildHeaderCell(context, index),
+        _buildHeader(context),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (
+                  var rowIndex = 0;
+                  rowIndex < widget.rows.length;
+                  rowIndex++
+                )
+                  _buildRow(context, rowIndex),
               ],
-            ],
+            ),
           ),
         ),
-        for (var rowIndex = 0; rowIndex < widget.rows.length; rowIndex++)
-          _buildRow(context, rowIndex),
       ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    final palette = AppPalette.of(context);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 9, 14, 8),
+      decoration: BoxDecoration(
+        color: palette.surfaceAlt.withValues(alpha: 0.55),
+        border: Border(bottom: BorderSide(color: palette.border)),
+      ),
+      child: Row(
+        children: [
+          for (var index = 0; index < widget.columns.length; index++) ...[
+            if (index > 0)
+              SizedBox(width: columnGap + widget.columns[index].gapBefore),
+            _buildHeaderCell(context, index),
+          ],
+        ],
+      ),
     );
   }
 

@@ -1178,6 +1178,78 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    test('searching by address finds the customer', () {
+      final store = _seedStore();
+      expect(store.searchAllCustomers('Test Address'), isNotEmpty);
+      expect(store.searchAllCustomers('no such address'), isEmpty);
+    });
+
+    test('the archive stacks with the most recently completed on top', () {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(id: 'CUS-0001', name: 'Old Archive', cost: 1000, paid: 1000),
+      );
+      store.addCustomer(
+        _customer(id: 'CUS-0002', name: 'New Archive', cost: 1000, paid: 1000),
+      );
+      store.updateCustomer(
+        store
+            .getCustomerById('CUS-0001')!
+            .copyWith(
+              accountStatus: AccountStatus.completed,
+              completedAt: DateTime(2026, 2, 1),
+            ),
+      );
+      store.updateCustomer(
+        store
+            .getCustomerById('CUS-0002')!
+            .copyWith(
+              accountStatus: AccountStatus.completed,
+              completedAt: DateTime(2026, 4, 1),
+            ),
+      );
+
+      expect(store.completedCustomers.first.id, 'CUS-0002');
+      expect(store.completedCustomers.last.id, 'CUS-0001');
+    });
+
+    testWidgets('the dashboard toolbar is compact with a filter panel', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store);
+
+      // The count pill is gone; the search hint mentions addresses.
+      expect(find.textContaining('shown'), findsNothing);
+      expect(find.text('Filter by address'), findsNothing);
+      expect(
+        find.text('Search accounts by name, ID, or address'),
+        findsOneWidget,
+      );
+
+      // The panel opens on the filter icon and closes on a tap outside.
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Status'), findsOneWidget);
+      expect(find.text('Date added'), findsOneWidget);
+      expect(find.text('Due date'), findsOneWidget);
+
+      await tester.tapAt(const Offset(20, 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Status'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the payment amount uses the peso sign', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/payment');
+      await tester.enterText(find.byType(TextField).first, 'Maria');
+      await tester.pumpAndSettle();
+
+      expect(find.text('₱ '), findsOneWidget);
+      expect(find.text('? '), findsNothing);
+    });
+
     testWidgets('staff profile can record payments and request discounts', (
       tester,
     ) async {

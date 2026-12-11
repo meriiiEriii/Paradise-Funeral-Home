@@ -24,8 +24,9 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
   final _searchCtrl = TextEditingController();
   String _yearFilter = 'all';
   List<Customer> _results = [];
-  int? _sortColumnIndex;
-  bool _sortAscending = true;
+  // The archive stacks with the most recently completed on top.
+  int? _sortColumnIndex = 0;
+  bool _sortAscending = false;
 
   @override
   void initState() {
@@ -290,14 +291,12 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                         title: 'No matching records',
                         message: 'Try a different name, address, or ID.',
                       )
-                    : SingleChildScrollView(
-                        child: ArchiveTable(
-                          customers: _results,
-                          sortColumnIndex: _sortColumnIndex,
-                          sortAscending: _sortAscending,
-                          onSort: _onSort,
-                          onRowTap: _openProfile,
-                        ),
+                    : ArchiveTable(
+                        customers: _results,
+                        sortColumnIndex: _sortColumnIndex,
+                        sortAscending: _sortAscending,
+                        onSort: _onSort,
+                        onRowTap: _openProfile,
                       ),
               ),
             ],

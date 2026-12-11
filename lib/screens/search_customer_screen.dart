@@ -393,15 +393,13 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
               ),
               Divider(height: 1, color: palette.border),
               Expanded(
-                child: SingleChildScrollView(
-                  child: CustomerTable(
-                    customers: _results,
-                    sortColumnIndex: _sortColumnIndex,
-                    sortAscending: _sortAscending,
-                    onSort: _onSort,
-                    onRowTap: _openProfile,
-                    pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
-                  ),
+                child: CustomerTable(
+                  customers: _results,
+                  sortColumnIndex: _sortColumnIndex,
+                  sortAscending: _sortAscending,
+                  onSort: _onSort,
+                  onRowTap: _openProfile,
+                  pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
                 ),
               ),
             ],

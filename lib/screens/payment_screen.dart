@@ -401,7 +401,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             style: theme.textTheme.bodyMedium,
             decoration: const InputDecoration(
               labelText: 'Payment Amount',
-              prefixText: '? ',
+              prefixText: '\u20B1 ',
               prefixIcon: Icon(Icons.attach_money_rounded, size: 19),
               hintText: 'Enter amount to pay',
             ),

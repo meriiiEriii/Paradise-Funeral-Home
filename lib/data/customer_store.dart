@@ -59,11 +59,16 @@ class CustomerStore extends ChangeNotifier {
   List<Customer> get delayedCustomers =>
       _customers.where((c) => c.isPastDue).toList()..sort(_newestFirst);
 
+  /// Archived accounts, stacked with the most recently completed on top.
   List<Customer> get completedCustomers =>
       _customers
           .where((c) => c.accountStatus == AccountStatus.completed)
           .toList()
-        ..sort(_newestFirst);
+        ..sort(
+          (a, b) => (b.completedAt ?? b.dateAdded).compareTo(
+            a.completedAt ?? a.dateAdded,
+          ),
+        );
 
   /// Fully paid accounts awaiting admin approval for the archive.
   ///
@@ -436,6 +441,7 @@ class CustomerStore extends ChangeNotifier {
         .where(
           (c) =>
               c.name.toLowerCase().contains(q) ||
+              c.address.toLowerCase().contains(q) ||
               c.id.toLowerCase().contains(q),
         )
         .toList();

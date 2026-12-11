@@ -28,10 +28,9 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final _searchCtrl = TextEditingController();
-  final _addressCtrl = TextEditingController();
   String _searchQuery = '';
-  String _addressQuery = '';
   String _statusFilter = 'all';
+  bool _filtersOpen = false;
   DateTime? _dateAddedFilter;
   DateTime? _dueDateFilter;
   bool _sortAscending = true;
@@ -41,7 +40,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _importing = false;
 
   bool get _hasActiveFilters =>
-      _addressQuery.isNotEmpty ||
       _statusFilter != 'all' ||
       _dateAddedFilter != null ||
       _dueDateFilter != null;
@@ -104,10 +102,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             return false;
           }
           break;
-      }
-      if (_addressQuery.isNotEmpty &&
-          !c.address.toLowerCase().contains(_addressQuery.toLowerCase())) {
-        return false;
       }
       if (_dateAddedFilter != null &&
           !_sameDay(c.dateAdded, _dateAddedFilter!)) {
@@ -308,7 +302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                   _buildStatsRow(store),
                   const SizedBox(height: 16),
-                  _buildToolbar(customers.length),
+                  _buildToolbar(),
                   const SizedBox(height: 16),
                   SizedBox(height: 520, child: _buildBody(customers)),
                 ],
@@ -334,7 +328,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 Padding(
                   padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 0),
-                  child: _buildToolbar(customers.length),
+                  child: _buildToolbar(),
                 ),
                 Expanded(
                   child: Padding(
@@ -411,14 +405,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildToolbar(int shownCount) {
+  Widget _buildToolbar() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final palette = AppPalette.of(context);
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         child: Column(
           children: [
             Row(
@@ -426,14 +420,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 Expanded(
                   child: TextField(
                     controller: _searchCtrl,
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.bodySmall,
                     decoration: InputDecoration(
-                      hintText: 'Search accounts by name, contact, or ID',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                      hintText: 'Search accounts by name, ID, or address',
+                      hintStyle: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 0,
+                      ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
                               tooltip: 'Clear search',
-                              icon: const Icon(Icons.close_rounded, size: 18),
+                              icon: const Icon(Icons.close_rounded, size: 16),
+                              visualDensity: VisualDensity.compact,
                               onPressed: () {
                                 _searchCtrl.clear();
                                 setState(() => _searchQuery = '');
@@ -444,44 +447,79 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     onChanged: (v) => setState(() => _searchQuery = v),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.brandSoft,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: scheme.primary.withValues(alpha: 0.14),
-                    ),
-                  ),
-                  child: Text(
-                    '$shownCount shown',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
+                const SizedBox(width: 8),
+                _buildFilterButton(theme, scheme, palette),
               ],
             ),
-            const SizedBox(height: 10),
-            _buildFilterRow(theme, scheme, palette),
+            if (_filtersOpen) ...[
+              const SizedBox(height: 8),
+              TapRegion(
+                onTapOutside: (_) {
+                  if (_filtersOpen) setState(() => _filtersOpen = false);
+                },
+                child: _buildFilterPanel(theme, palette),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildFilterRow(
+  /// The compact filter icon; a dot marks it while filters are active.
+  Widget _buildFilterButton(
     ThemeData theme,
     ColorScheme scheme,
     AppPalette palette,
   ) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Material(
+          color: _filtersOpen ? palette.brandSoft : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() => _filtersOpen = !_filtersOpen),
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _filtersOpen
+                      ? scheme.primary.withValues(alpha: 0.4)
+                      : palette.border,
+                ),
+              ),
+              child: Icon(Icons.tune_rounded, size: 19, color: scheme.primary),
+            ),
+          ),
+        ),
+        if (_hasActiveFilters)
+          Positioned(
+            top: 3,
+            right: 3,
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: scheme.primary,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: theme.colorScheme.surface,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// The small expanding panel with the three dashboard filters. A tap
+  /// anywhere outside of it closes it again.
+  Widget _buildFilterPanel(ThemeData theme, AppPalette palette) {
     Future<void> pickDate({required bool isDueDate}) async {
       final picked = await showDatePicker(
         context: context,
@@ -501,92 +539,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
       });
     }
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SizedBox(
-          width: 190,
-          height: 40,
-          child: TextField(
-            controller: _addressCtrl,
-            style: theme.textTheme.bodySmall,
-            decoration: InputDecoration(
-              hintText: 'Filter by address',
-              prefixIcon: const Icon(Icons.location_on_outlined, size: 18),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 0,
-              ),
-              suffixIcon: _addressQuery.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'Clear address filter',
-                      icon: const Icon(Icons.close_rounded, size: 16),
-                      onPressed: () {
-                        _addressCtrl.clear();
-                        setState(() => _addressQuery = '');
-                      },
-                    )
-                  : null,
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.border),
+      ),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _filterDropdown(
+            theme,
+            palette,
+            value: _statusFilter,
+            label: _statusLabel(_statusFilter),
+            icon: Icons.flag_outlined,
+            items: const [
+              ('all', 'Status'),
+              ('unpaid', 'Unpaid'),
+              ('partial', 'Partial Paid'),
+              ('delayed', 'Delayed'),
+              ('pending', 'Pending approval'),
+            ],
+            onChanged: (value) => setState(() => _statusFilter = value),
+          ),
+          _filterDateChip(
+            theme,
+            palette,
+            label: _dateAddedFilter == null
+                ? 'Date added'
+                : 'Added ${_formatDate(_dateAddedFilter!)}'.replaceAll(
+                    ' ',
+                    '\u00A0',
+                  ),
+            icon: Icons.event_outlined,
+            selected: _dateAddedFilter != null,
+            onTap: () => pickDate(isDueDate: false),
+            onClear: () => setState(() => _dateAddedFilter = null),
+          ),
+          _filterDateChip(
+            theme,
+            palette,
+            label: _dueDateFilter == null
+                ? 'Due date'
+                : 'Due ${_formatDate(_dueDateFilter!)}'.replaceAll(
+                    ' ',
+                    '\u00A0',
+                  ),
+            icon: Icons.date_range_outlined,
+            selected: _dueDateFilter != null,
+            onTap: () => pickDate(isDueDate: true),
+            onClear: () => setState(() => _dueDateFilter = null),
+          ),
+          if (_hasActiveFilters)
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  _statusFilter = 'all';
+                  _dateAddedFilter = null;
+                  _dueDateFilter = null;
+                });
+              },
+              child: const Text('Clear'),
             ),
-            onChanged: (v) => setState(() => _addressQuery = v),
-          ),
-        ),
-        _filterDropdown(
-          theme,
-          palette,
-          value: _statusFilter,
-          label: _statusLabel(_statusFilter),
-          icon: Icons.flag_outlined,
-          items: const [
-            ('all', 'All accounts'),
-            ('unpaid', 'Unpaid'),
-            ('partial', 'Partial Paid'),
-            ('delayed', 'Delayed'),
-            ('pending', 'Pending approval'),
-          ],
-          onChanged: (value) => setState(() => _statusFilter = value),
-        ),
-
-        _filterDateChip(
-          theme,
-          palette,
-          label: _dateAddedFilter == null
-              ? 'Date added'
-              : 'Added ${_formatDate(_dateAddedFilter!)}',
-          icon: Icons.event_outlined,
-          selected: _dateAddedFilter != null,
-          onTap: () => pickDate(isDueDate: false),
-          onClear: () => setState(() => _dateAddedFilter = null),
-        ),
-        _filterDateChip(
-          theme,
-          palette,
-          label: _dueDateFilter == null
-              ? 'Due date'
-              : 'Due ${_formatDate(_dueDateFilter!)}',
-          icon: Icons.date_range_outlined,
-          selected: _dueDateFilter != null,
-          onTap: () => pickDate(isDueDate: true),
-          onClear: () => setState(() => _dueDateFilter = null),
-        ),
-        if (_hasActiveFilters)
-          TextButton.icon(
-            onPressed: () {
-              _addressCtrl.clear();
-              setState(() {
-                _addressQuery = '';
-                _statusFilter = 'all';
-                _dateAddedFilter = null;
-                _dueDateFilter = null;
-              });
-            },
-            icon: const Icon(Icons.restart_alt_rounded, size: 17),
-            label: const Text('Clear filters'),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -843,15 +863,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           Divider(height: 1, color: palette.border),
           Expanded(
-            child: SingleChildScrollView(
-              child: CustomerTable(
-                customers: customers,
-                sortColumnIndex: _sortColumnIndex,
-                sortAscending: _sortAscending,
-                onSort: _onSort,
-                onRowTap: _openProfile,
-                pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
-              ),
+            child: CustomerTable(
+              customers: customers,
+              sortColumnIndex: _sortColumnIndex,
+              sortAscending: _sortAscending,
+              onSort: _onSort,
+              onRowTap: _openProfile,
+              pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
             ),
           ),
         ],

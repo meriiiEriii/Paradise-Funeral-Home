@@ -45,6 +45,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.danger,
     required this.dangerSoft,
     required this.accent,
+    required this.purple,
     required this.accentSoft,
     required this.brandSoft,
     required this.surfaceAlt,
@@ -65,6 +66,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color danger;
   final Color dangerSoft;
   final Color accent;
+
+  final Color purple;
   final Color accentSoft;
   final Color brandSoft;
   final Color surfaceAlt;
@@ -87,6 +90,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     danger: Color(0xFFB03A2E),
     dangerSoft: Color(0xFFFBEAE7),
     accent: Color(0xFF3E5C8A),
+    purple: Color(0xFF6B4FA1),
     accentSoft: Color(0xFFE9EFF7),
     brandSoft: Color(0xFFDCE8F8),
     surfaceAlt: Color(0xFFE6EDF6),
@@ -108,6 +112,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     danger: Color(0xFFE58B84),
     dangerSoft: Color(0xFF321714),
     accent: Color(0xFF8CA6C9),
+    purple: Color(0xFFB79ADF),
     accentSoft: Color(0xFF16233A),
     brandSoft: Color(0xFF16253C),
     surfaceAlt: Color(0xFF152134),
@@ -133,6 +138,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? danger,
     Color? dangerSoft,
     Color? accent,
+    Color? purple,
     Color? accentSoft,
     Color? brandSoft,
     Color? surfaceAlt,
@@ -153,6 +159,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       danger: danger ?? this.danger,
       dangerSoft: dangerSoft ?? this.dangerSoft,
       accent: accent ?? this.accent,
+      purple: purple ?? this.purple,
       accentSoft: accentSoft ?? this.accentSoft,
       brandSoft: brandSoft ?? this.brandSoft,
       surfaceAlt: surfaceAlt ?? this.surfaceAlt,
@@ -178,6 +185,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       danger: Color.lerp(danger, other.danger, t)!,
       dangerSoft: Color.lerp(dangerSoft, other.dangerSoft, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
+      purple: Color.lerp(purple, other.purple, t)!,
       accentSoft: Color.lerp(accentSoft, other.accentSoft, t)!,
       brandSoft: Color.lerp(brandSoft, other.brandSoft, t)!,
       surfaceAlt: Color.lerp(surfaceAlt, other.surfaceAlt, t)!,
