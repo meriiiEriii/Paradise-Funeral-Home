@@ -43,10 +43,14 @@ class _FilterToolbarState extends State<FilterToolbar> {
     final palette = AppPalette.of(context);
 
     // The tap region covers the whole toolbar, so pressing the filter icon
-    // again closes the panel instead of reopening it.
+    // again closes the panel instead of reopening it. A tap inside an open
+    // dropdown menu is not "outside": the menu is a route of its own, and
+    // closing the panel mid-selection would swallow the choice.
     return TapRegion(
       onTapOutside: (_) {
-        if (_open) setState(() => _open = false);
+        if (!_open) return;
+        if (Navigator.of(context, rootNavigator: true).canPop()) return;
+        setState(() => _open = false);
       },
       child: Card(
         child: Padding(

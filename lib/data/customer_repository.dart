@@ -2,6 +2,7 @@ import '../auth/app_user.dart';
 import '../models/app_notification.dart';
 import '../models/customer.dart';
 import '../models/discount_request.dart';
+import '../models/overdue_reminder.dart';
 import '../models/package_template.dart';
 import '../models/payment_entry.dart';
 import '../models/payment_request.dart';
@@ -115,4 +116,10 @@ abstract class CustomerRepository {
   Future<void> approveStaff(String uid);
 
   Future<void> rejectStaff(String uid);
+
+  /// The admin's overdue reminder schedule, shared by every session.
+  Stream<OverdueReminderConfig> watchReminderSettings();
+
+  /// Saves the overdue reminder schedule (admin only).
+  Future<void> saveReminderSettings(OverdueReminderConfig config);
 }

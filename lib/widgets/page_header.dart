@@ -25,7 +25,9 @@ class PageHeader extends StatelessWidget {
     final accentColor = accent ?? theme.colorScheme.primary;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      // The title lines up with the middle of the icon instead of hanging
+      // from its top edge.
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
           width: 48,

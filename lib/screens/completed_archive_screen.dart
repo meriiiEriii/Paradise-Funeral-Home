@@ -216,7 +216,7 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
         FilterDropdown(
           value: _monthCompletedFilter,
           icon: Icons.event_available_outlined,
-          items: const [('all', 'All months'), ...months],
+          items: const [('all', 'Month completed'), ...months],
           onChanged: (value) {
             setState(() {
               _monthCompletedFilter = value;
@@ -241,7 +241,7 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
         FilterDropdown(
           value: _monthAddedFilter,
           icon: Icons.event_outlined,
-          items: const [('all', 'All months'), ...months],
+          items: const [('all', 'Month added'), ...months],
           onChanged: (value) {
             setState(() {
               _monthAddedFilter = value;

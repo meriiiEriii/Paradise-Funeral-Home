@@ -11,6 +11,7 @@ import '../config/app_config.dart';
 import '../models/app_notification.dart';
 import '../models/customer.dart';
 import '../models/discount_request.dart';
+import '../models/overdue_reminder.dart';
 import '../models/package_template.dart';
 import '../models/payment_entry.dart';
 import '../models/payment_request.dart';
@@ -41,6 +42,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
 
   CollectionReference<Map<String, dynamic>> get _packageTemplates =>
       _firestore.collection('packageTemplates');
+
+  DocumentReference<Map<String, dynamic>> get _reminderSettings =>
+      _firestore.collection('settings').doc('reminders');
 
   DocumentReference<Map<String, dynamic>> _customerRef(String id) =>
       _customers.doc(id);
@@ -1457,6 +1461,28 @@ class FirestoreCustomerRepository implements CustomerRepository {
     _requireUser();
     await _run(() async {
       await _packageTemplates.doc(templateId).delete();
+    });
+  }
+
+  @override
+  Stream<OverdueReminderConfig> watchReminderSettings() {
+    return _auth.authStateChanges().asyncExpand((user) {
+      if (user == null) {
+        return Stream.value(OverdueReminderConfig.defaults);
+      }
+      return _reminderSettings.snapshots().map((snapshot) {
+        final data = snapshot.data();
+        if (data == null) return OverdueReminderConfig.defaults;
+        return OverdueReminderConfig.fromJson(data);
+      });
+    });
+  }
+
+  @override
+  Future<void> saveReminderSettings(OverdueReminderConfig config) async {
+    _requireUser();
+    await _run(() async {
+      await _reminderSettings.set(config.toJson());
     });
   }
 

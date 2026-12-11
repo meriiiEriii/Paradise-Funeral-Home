@@ -529,11 +529,17 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Shared system settings, such as the overdue reminder schedule:
+    // readable by everyone in the system, writable by administrators only.
+    match /settings/{documentId} {
+      allow read: if isAdmin() || isStaff();
+      allow write: if isAdmin();
+    }
+
     // Pre-made packages: readable by everyone in the system, but only
     // administrators may create, edit, or delete them.
     match /packageTemplates/{templateId} {
       allow read: if isAdmin() || isStaff();
-
       allow create: if isAdmin()
         && request.resource.data.keys().hasOnly([
           'name',

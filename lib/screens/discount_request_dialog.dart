@@ -22,10 +22,7 @@ class _DiscountRequestDialog extends StatefulWidget {
   final Customer customer;
   final CustomerStore store;
 
-  const _DiscountRequestDialog({
-    required this.customer,
-    required this.store,
-  });
+  const _DiscountRequestDialog({required this.customer, required this.store});
 
   @override
   State<_DiscountRequestDialog> createState() => _DiscountRequestDialogState();
@@ -81,11 +78,7 @@ class _DiscountRequestDialogState extends State<_DiscountRequestDialog> {
     });
 
     try {
-      await widget.store.requestDiscount(
-        widget.customer.id,
-        amount,
-        reason,
-      );
+      await widget.store.requestDiscount(widget.customer.id, amount, reason);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -136,6 +129,8 @@ class _DiscountRequestDialogState extends State<_DiscountRequestDialog> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
                 decoration: const InputDecoration(
                   labelText: 'Discount amount',
                   prefixText: '₱ ',
@@ -176,7 +171,9 @@ class _DiscountRequestDialogState extends State<_DiscountRequestDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
         ElevatedButton.icon(

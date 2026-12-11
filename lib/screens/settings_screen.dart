@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../auth/app_user.dart';
 import '../data/app_preferences.dart';
 import '../data/customer_store.dart';
+import '../models/overdue_reminder.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/page_header.dart';
@@ -34,12 +35,32 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   late bool _emailNotifications;
   late bool _inAppNotifications;
+  late final List<OverdueReminderDay> _reminderDays;
+  late final List<TextEditingController> _reminderCtrls;
+  final _newReminderCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _emailNotifications = widget.preferences?.loadEmailNotifications() ?? true;
     _inAppNotifications = widget.preferences?.loadInAppNotifications() ?? true;
+    final stored = widget.store.reminderConfig.days.isNotEmpty
+        ? widget.store.reminderConfig.days
+        : OverdueReminderConfig.defaults.days;
+    _reminderDays = [...stored];
+    _reminderCtrls = [
+      for (final day in _reminderDays)
+        TextEditingController(text: day.day.toString()),
+    ];
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _reminderCtrls) {
+      controller.dispose();
+    }
+    _newReminderCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _confirmSignOut() async {
@@ -201,6 +222,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (widget.user.isAdmin) ...[
+                _buildReminderCard(context),
+                const SizedBox(height: 16),
+              ],
               _sectionCard(
                 context,
                 icon: Icons.donut_small_rounded,
@@ -267,6 +292,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: palette.muted,
                         height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Developed by MeriByte',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                        fontSize: 10.5,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ],
@@ -349,6 +383,162 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  /// The administrator's overdue reminder schedule: which day-marks fire a
+  /// reminder to the admin and to all staff. The three shipped marks can be
+  /// edited or switched off, but never removed; custom marks can be
+  /// removed again.
+  Widget _buildReminderCard(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+
+    return _sectionCard(
+      context,
+      icon: Icons.notifications_active_outlined,
+      title: 'Overdue reminders',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Reminders go to you and to all staff when an account is this '
+            'many days past its due date. Every active reminder works at '
+            'the same time.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: palette.muted,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          for (var index = 0; index < _reminderDays.length; index++) ...[
+            Row(
+              children: [
+                SizedBox(
+                  width: 70,
+                  child: TextField(
+                    controller: _reminderCtrls[index],
+                    keyboardType: const TextInputType.numberWithOptions(),
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      suffixText: 'd',
+                      suffixStyle: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 8,
+                      ),
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (value) {
+                      final day = int.tryParse(value);
+                      if (day == null || day < 1) return;
+                      setState(
+                        () => _reminderDays[index] = _reminderDays[index]
+                            .copyWith(day: day),
+                      );
+                      _saveReminders();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'days overdue',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: _reminderDays[index].active
+                        ? theme.colorScheme.onSurface
+                        : palette.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                if (!_reminderDays[index].builtIn)
+                  IconButton(
+                    tooltip: 'Remove this reminder',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded, size: 17),
+                    onPressed: () => _removeReminderDay(index),
+                  ),
+                Switch(
+                  value: _reminderDays[index].active,
+                  onChanged: (value) {
+                    setState(
+                      () => _reminderDays[index] = _reminderDays[index]
+                          .copyWith(active: value),
+                    );
+                    _saveReminders();
+                  },
+                ),
+              ],
+            ),
+            if (index != _reminderDays.length - 1) const Divider(height: 12),
+          ],
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              SizedBox(
+                width: 70,
+                child: TextField(
+                  controller: _newReminderCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(),
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Day',
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              TextButton.icon(
+                onPressed: _addReminderDay,
+                icon: const Icon(Icons.add_rounded, size: 17),
+                label: const Text('Add reminder'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _saveReminders() {
+    widget.store
+        .saveReminderConfig(OverdueReminderConfig(days: List.of(_reminderDays)))
+        .catchError((Object error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(error.toString())));
+        });
+  }
+
+  void _addReminderDay() {
+    final day = int.tryParse(_newReminderCtrl.text.trim());
+    if (day == null || day < 1) return;
+    if (_reminderDays.any((d) => d.day == day)) {
+      _newReminderCtrl.clear();
+      return;
+    }
+    setState(() {
+      _reminderDays.add(OverdueReminderDay(day: day));
+      _reminderCtrls.add(TextEditingController(text: day.toString()));
+      _newReminderCtrl.clear();
+    });
+    _saveReminders();
+  }
+
+  void _removeReminderDay(int index) {
+    setState(() {
+      _reminderDays.removeAt(index);
+      _reminderCtrls.removeAt(index).dispose();
+    });
+    _saveReminders();
   }
 
   Widget _toggleRow(

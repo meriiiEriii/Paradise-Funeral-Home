@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../auth/app_user.dart';
 import '../models/app_notification.dart';
 import '../models/customer.dart';
+import '../models/overdue_reminder.dart';
 import '../models/discount_request.dart';
 import '../models/package_template.dart';
 import '../models/payment_entry.dart';
@@ -30,6 +31,8 @@ class CustomerStore extends ChangeNotifier {
   StreamSubscription<List<StaffRequest>>? _staffListSubscription;
   StreamSubscription<List<PackageTemplate>>? _packageTemplateSubscription;
   StreamSubscription<List<PaymentRequest>>? _paymentRequestSubscription;
+  OverdueReminderConfig _reminderConfig = OverdueReminderConfig.defaults;
+  StreamSubscription<OverdueReminderConfig>? _reminderSubscription;
   Completer<void>? _firstLoad;
   bool _isLoading = false;
   String? _error;
@@ -212,18 +215,21 @@ class CustomerStore extends ChangeNotifier {
     ).where((notification) => !notification.isReadBy(user)).length;
   }
 
-  /// Keeps a single overdue notice per account and day.
+  /// Keeps a single copy of each overdue notice.
   ///
   /// The same notice may be written by more than one session - an
   /// administrator and a staff member can both detect the overdue account -
-  /// so the list is collapsed to the newest copy of each one.
+  /// so the list is collapsed to the newest copy of each one. Two notices
+  /// that share the same identity (everything before the per-target suffix
+  /// of their deterministic ids) are copies of one another.
   List<AppNotification> _collapseOverdue(Iterable<AppNotification> source) {
     final seen = <String>{};
     final result = <AppNotification>[];
     for (final notification in source) {
       if (notification.type == AppNotificationType.customerOverdue) {
         final key =
-            '${notification.customerId}-${_dayKey(notification.createdAt)}';
+            '${_overdueNoticeKey(notification)}-'
+            '${_dayKey(notification.createdAt)}';
         if (!seen.add(key)) continue;
       }
       result.add(notification);
@@ -306,6 +312,16 @@ class CustomerStore extends ChangeNotifier {
           onError: (Object error, StackTrace stackTrace) {},
           cancelOnError: false,
         );
+
+    _reminderSubscription = _repository.watchReminderSettings().listen(
+      (config) {
+        if (config.days.isEmpty) return;
+        _reminderConfig = config;
+        notifyListeners();
+      },
+      onError: (Object error, StackTrace stackTrace) {},
+      cancelOnError: false,
+    );
 
     _staffRequestSubscription = _repository.watchStaffRequests().listen(
       (requests) {
@@ -1161,100 +1177,129 @@ class CustomerStore extends ChangeNotifier {
     return 'NT-${next.toString().padLeft(4, '0')}';
   }
 
-  /// Announces every account that has passed its due date - once per day per
-  /// account - to the admin and to every staff member.
+  /// Announces overdue accounts to the admin and to every staff member:
+  /// one notice when an account first becomes overdue, then one reminder
+  /// per active day-mark from the admin's reminder schedule.
   ///
-  /// Runs against the shared database so every signed-in user is told.
+  /// Every notice has a deterministic, once-ever id, so a reminder still
+  /// arrives when nobody opened the app on the exact day - and never
+  /// repeats afterwards.
   Future<void> checkOverdueNotifications() async {
     final repository = _repository;
     if (repository == null) return;
     final now = DateTime.now();
     for (final customer in _customers) {
       if (!customer.isPastDue) continue;
-      if (_overdueNotifiedOn[customer.id] == _dayKey(now)) continue;
-      final delivered = await _announceOverdue(customer, now, repository);
-      if (delivered) _overdueNotifiedOn[customer.id] = _dayKey(now);
+      final days = customer.daysPastDue;
+
+      // The first notice, on the day the account becomes overdue.
+      await _announceOverdue(
+        repository,
+        customer,
+        now,
+        idBase: 'overdue-${customer.id}',
+        message:
+            '${customer.name} (${customer.id}) is now $days day(s) past due.',
+      );
+
+      // One reminder per active day-mark, each firing once.
+      for (final mark in _reminderConfig.activeDays) {
+        if (days < mark) continue;
+        await _announceOverdue(
+          repository,
+          customer,
+          now,
+          idBase: 'reminder-${customer.id}-d$mark',
+          message:
+              'Reminder: ${customer.name} (${customer.id}) is $days day(s) '
+              'past due.',
+        );
+      }
     }
   }
 
-  final Map<String, String> _overdueNotifiedOn = {};
+  /// The admin's overdue reminder schedule, shared by every session.
+  OverdueReminderConfig get reminderConfig => _reminderConfig;
+
+  /// Saves the reminder schedule (administrator only).
+  Future<void> saveReminderConfig(OverdueReminderConfig config) async {
+    if (!(_actorUser?.isAdmin ?? false)) return;
+    final repository = _repository;
+    if (repository == null) {
+      // Local mode: keep the schedule for this session only.
+      _reminderConfig = config;
+      notifyListeners();
+      return;
+    }
+    try {
+      await repository.saveReminderSettings(config);
+      _reminderConfig = config;
+      notifyListeners();
+    } catch (error) {
+      debugPrint('Saving the reminder schedule failed: $error');
+      rethrow;
+    }
+  }
 
   /// The last problem hit while writing an overdue announcement. It is kept
   /// for diagnostics so a permissions problem is never silently swallowed.
   String? lastOverdueError;
 
-  /// The targets this session already notified today.
-  ///
-  /// The key is the target of the notice - the admin audience or a single
-  /// staff account - so a notice is written once per target and day.
-  final Map<String, String> _overdueDeliveredOn = {};
+  /// The notice ids this session has already confirmed as delivered, so a
+  /// repeated check does not re-read the database for them.
+  final Set<String> _overdueDeliveredIds = {};
 
-  /// The document id of an overdue notice.
-  ///
-  /// It is the same for every session that announces the same account to
-  /// the same target on the same day, so a repeated announcement updates
-  /// that one document instead of piling up new entries.
-  String _overdueNotificationId(
-    String customerId,
-    DateTime now,
-    String target,
-  ) {
-    final day =
-        '${now.year}${now.month.toString().padLeft(2, '0')}'
-        '${now.day.toString().padLeft(2, '0')}';
-    return 'overdue-$customerId-$day-$target';
+  /// The identity of an overdue notice: everything before the per-target
+  /// suffix of its deterministic id.
+  String _overdueNoticeKey(AppNotification notification) {
+    final id = notification.id;
+    final cut = id.lastIndexOf('-');
+    return cut == -1 ? id : id.substring(0, cut);
   }
 
   String _dayKey(DateTime date) =>
       '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-  /// Delivers the overdue notice to the admin and to every staff member.
+  /// Delivers one overdue notice or reminder to the admin and to every
+  /// staff member.
   ///
-  /// Returns whether every notice made it to the database, so a failed
-  /// write is retried on the next check.
+  /// Returns whether every copy made it to the database, so a failed write
+  /// is retried on the next check.
   Future<bool> _announceOverdue(
-    Customer customer,
-    DateTime now,
     CustomerRepository repository,
-  ) async {
-    final days = customer.daysPastDue;
-    final message =
-        '${customer.name} (${customer.id}) is now $days day(s) past due.';
+    Customer customer,
+    DateTime now, {
+    required String idBase,
+    required String message,
+  }) async {
     var delivered = true;
 
     // The admin copy. Only an administrator session writes it, so the
     // notice is never duplicated by several sessions.
     if (_actorUser?.isAdmin ?? false) {
-      if (!_overdueDeliveredOn.containsKey(
-        'admin-${customer.id}-${_dayKey(now)}',
-      )) {
-        final written = await _writeOverdue(
-          repository,
-          message: message,
-          customerId: customer.id,
-          audienceRole: 'admin',
-          now: now,
-          target: 'admin',
-        );
-        delivered = delivered && written;
-      }
+      final written = await _writeOverdue(
+        repository,
+        message: message,
+        customerId: customer.id,
+        audienceRole: 'admin',
+        now: now,
+        notificationId: '$idBase-admin',
+        target: 'admin',
+      );
+      delivered = delivered && written;
     }
 
     // One copy per staff member, delivered directly so every staff session
     // can always read its own notification.
     final staff = await _resolveStaff(repository);
     for (final member in staff) {
-      if (_overdueDeliveredOn.containsKey(
-        '${member.uid}-${customer.id}-${_dayKey(now)}',
-      )) {
-        continue;
-      }
       final written = await _writeOverdue(
         repository,
         message: message,
         customerId: customer.id,
         recipientUid: member.uid,
         now: now,
+        notificationId: '$idBase-${member.uid}',
         target: member.uid,
       );
       delivered = delivered && written;
@@ -1294,22 +1339,23 @@ class CustomerStore extends ChangeNotifier {
     ];
   }
 
-  /// Writes one overdue announcement and returns whether it made it to the
-  /// shared database. A failed write is retried once and then reported.
+  /// Writes one overdue notice or reminder and returns whether it made it
+  /// to the shared database. A failed write is retried once and reported.
   Future<bool> _writeOverdue(
     CustomerRepository repository, {
     required String message,
     required String customerId,
     required DateTime now,
+    required String notificationId,
     required String target,
     String? audienceRole,
     String? recipientUid,
   }) async {
-    final notificationId = _overdueNotificationId(customerId, now, target);
+    if (_overdueDeliveredIds.contains(notificationId)) return true;
 
-    // Another session may already have announced this account today.
+    // Another session may already have delivered this notice.
     if (await repository.notificationExists(notificationId)) {
-      _overdueDeliveredOn['$target-$customerId-${_dayKey(now)}'] = _dayKey(now);
+      _overdueDeliveredIds.add(notificationId);
       return true;
     }
 
@@ -1340,19 +1386,15 @@ class CustomerStore extends ChangeNotifier {
             createdByUid: 'system',
           ),
         );
-        _overdueDeliveredOn['$target-$customerId-${_dayKey(now)}'] = _dayKey(
-          now,
-        );
+        _overdueDeliveredIds.add(notificationId);
         return true;
       } catch (error) {
         lastOverdueError = error.toString();
         debugPrint('Overdue notification write failed: $error');
-        // Another session may have announced the same notice in the
+        // Another session may have delivered the same notice in the
         // meantime, in which case the notice is already delivered.
         if (await repository.notificationExists(notificationId)) {
-          _overdueDeliveredOn['$target-$customerId-${_dayKey(now)}'] = _dayKey(
-            now,
-          );
+          _overdueDeliveredIds.add(notificationId);
           return true;
         }
       }
@@ -1427,6 +1469,7 @@ class CustomerStore extends ChangeNotifier {
     _staffListSubscription?.cancel();
     _packageTemplateSubscription?.cancel();
     _paymentRequestSubscription?.cancel();
+    _reminderSubscription?.cancel();
     super.dispose();
   }
 }

@@ -5,6 +5,7 @@ import 'package:inventory/data/customer_repository.dart';
 import 'package:inventory/models/app_notification.dart';
 import 'package:inventory/models/customer.dart';
 import 'package:inventory/models/discount_request.dart';
+import 'package:inventory/models/overdue_reminder.dart';
 import 'package:inventory/models/package_template.dart';
 import 'package:inventory/models/payment_entry.dart';
 import 'package:inventory/models/payment_request.dart';
@@ -408,6 +409,21 @@ class FakeFirestoreRepository implements CustomerRepository {
   @override
   Stream<List<PaymentEntry>> watchPayments(String customerId) {
     return Stream.value(const <PaymentEntry>[]);
+  }
+
+  OverdueReminderConfig reminderConfig = OverdueReminderConfig.defaults;
+  final _reminderController =
+      StreamController<OverdueReminderConfig>.broadcast();
+
+  @override
+  Stream<OverdueReminderConfig> watchReminderSettings() {
+    return Stream.value(reminderConfig);
+  }
+
+  @override
+  Future<void> saveReminderSettings(OverdueReminderConfig config) async {
+    reminderConfig = config;
+    Future.microtask(() => _reminderController.add(config));
   }
 
   @override

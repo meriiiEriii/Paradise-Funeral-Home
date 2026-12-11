@@ -9,6 +9,7 @@ import 'package:inventory/main.dart';
 import 'package:inventory/models/app_notification.dart';
 import 'package:inventory/models/customer.dart';
 import 'package:inventory/models/customer_draft.dart';
+import 'package:inventory/models/overdue_reminder.dart';
 import 'package:inventory/models/package_template.dart';
 import 'package:inventory/models/staff_request.dart';
 import 'package:inventory/utils/validators.dart';
@@ -19,24 +20,6 @@ import 'package:inventory/widgets/status_badge.dart';
 
 import 'support/fake_auth_session.dart';
 import 'support/fake_firestore_repository.dart';
-
-String _monthName(int month) {
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  return months[month - 1];
-}
 
 Customer _customer({
   required String id,
@@ -1810,7 +1793,7 @@ void main() {
       expect(store.overdueCount, 0);
     });
 
-    test('admin and every staff member are notified once per day', () async {
+    test('admin and every staff member get the first overdue notice', () async {
       final repository = FakeFirestoreRepository();
       repository.staffList.addAll([
         StaffRequest(
@@ -1843,7 +1826,8 @@ void main() {
       final overdue = repository.notifications
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
-      // One copy for the admins plus one per staff member.
+      // One copy for the admins plus one per staff member - two days past
+      // due, so no reminder has fired yet.
       expect(overdue, hasLength(3));
       expect(overdue.where((n) => n.audienceRole == 'admin'), hasLength(1));
       expect(overdue.where((n) => n.audienceRole == 'staff'), isEmpty);
@@ -1853,11 +1837,141 @@ void main() {
       });
       expect(overdue.first.message, contains('2 day(s) past due'));
 
+      // The notice is written once; a repeated check adds nothing.
       await store.checkOverdueNotifications();
       final again = repository.notifications
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
       expect(again, hasLength(3));
+    });
+
+    test('every active reminder day-mark fires once', () async {
+      final repository = FakeFirestoreRepository();
+      repository.staffList.add(
+        StaffRequest(
+          uid: 'staff-1',
+          name: 'Sam Staff',
+          email: 'sam@cipms.test',
+          requestedAt: DateTime.now(),
+        ),
+      );
+      final store = CustomerStore(repository: repository);
+      store.setActorUser(adminUser);
+      final customerId = (await store.addCustomer(
+        _customer(
+          id: 'CUS-9300',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 6)),
+        ),
+      )).id;
+
+      await store.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      // The first notice plus the 4-day and 6-day reminders, for the admin
+      // audience and the staff member: three notices, two copies each.
+      expect(overdue, hasLength(6));
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d4')),
+        hasLength(2),
+      );
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d6')),
+        hasLength(2),
+      );
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d9')),
+        isEmpty,
+      );
+      expect(overdue.any((n) => n.message.startsWith('Reminder:')), isTrue);
+
+      // A repeated check never repeats a reminder.
+      await store.checkOverdueNotifications();
+      expect(
+        repository.notifications.where(
+          (n) => n.type == AppNotificationType.customerOverdue,
+        ),
+        hasLength(6),
+      );
+    });
+
+    test('a switched-off reminder mark never fires', () async {
+      final repository = FakeFirestoreRepository();
+      final store = CustomerStore(repository: repository);
+      store.setActorUser(adminUser);
+      await store.saveReminderConfig(
+        const OverdueReminderConfig(
+          days: [
+            OverdueReminderDay(day: 4, active: false, builtIn: true),
+            OverdueReminderDay(day: 6, builtIn: true),
+          ],
+        ),
+      );
+      final customerId = (await store.addCustomer(
+        _customer(
+          id: 'CUS-9301',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 6)),
+        ),
+      )).id;
+
+      await store.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      // The admin copy of the first notice and of the 6-day reminder; the
+      // 4-day mark is switched off. No staff list, so no staff copies.
+      expect(overdue, hasLength(2));
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d4')),
+        isEmpty,
+      );
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d6')),
+        hasLength(1),
+      );
+    });
+
+    test('a custom reminder day fires like the defaults', () async {
+      final repository = FakeFirestoreRepository();
+      final store = CustomerStore(repository: repository);
+      store.setActorUser(adminUser);
+      await store.saveReminderConfig(
+        const OverdueReminderConfig(
+          days: [
+            OverdueReminderDay(day: 4, builtIn: true),
+            OverdueReminderDay(day: 5),
+          ],
+        ),
+      );
+      final customerId = (await store.addCustomer(
+        _customer(
+          id: 'CUS-9302',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 5)),
+        ),
+      )).id;
+
+      await store.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      // First notice + the 4-day and 5-day reminders.
+      expect(overdue, hasLength(3));
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d5')),
+        hasLength(1),
+      );
     });
 
     test('a second session does not announce the same account twice', () async {
@@ -1924,11 +2038,13 @@ void main() {
     });
 
     test(
-      'the notifications list keeps one notice per account and day',
+      'the notifications list keeps one copy of each overdue notice',
       () async {
         final repository = FakeFirestoreRepository();
         final now = DateTime.now();
-        for (final id in ['N1', 'N2']) {
+        // Two copies of the same notice - the admin audience copy and one
+        // written for a staff member - share the same identity.
+        for (final id in ['overdue-CUS-0001-admin', 'overdue-CUS-0001-u1']) {
           repository.notifications.add(
             AppNotification(
               id: id,
@@ -2229,19 +2345,16 @@ void main() {
       );
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
-      expect(find.text('All months'), findsNWidgets(2));
+      expect(find.text('Month completed'), findsOneWidget);
+      expect(find.text('Month added'), findsOneWidget);
       expect(find.text('All years'), findsOneWidget);
 
-      // Filtering by the month completed keeps the record.
-      await tester.tap(find.text('All months').first);
+      // Filtering by a month that does not match empties the list.
+      await tester.tap(find.text('Month completed'));
       await tester.pumpAndSettle();
-      final now = DateTime.now();
-      await tester.tap(
-        find.text(_monthName(now.month)).last,
-        warnIfMissed: false,
-      );
+      await tester.tap(find.text('January').last);
       await tester.pumpAndSettle();
-      expect(find.text('Ana Reyes'), findsOneWidget);
+      expect(find.text('Ana Reyes'), findsNothing);
     });
   });
 

@@ -1552,13 +1552,23 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   Widget _buildActions(BuildContext context) {
+    // The compact, minimal button style shared by all three actions.
+    ButtonStyle compactStyle(TextTheme textTheme) => ElevatedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      minimumSize: const Size(0, 36),
+      textStyle: textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 12,
+      ),
+    );
     final fullyPaid = customer.remainingBalance <= 0;
     final paymentButton = widget.canRecordPayment
         ? ElevatedButton.icon(
             // A settled account has nothing left to pay: the button stays
             // visible but greyed out and cannot be pressed.
+            style: compactStyle(Theme.of(context).textTheme),
             onPressed: fullyPaid ? null : _recordPayment,
-            icon: const Icon(Icons.payments_rounded, size: 19),
+            icon: const Icon(Icons.payments_rounded, size: 15),
             label: const Text('Record Payment'),
           )
         : null;
@@ -1568,27 +1578,51 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         customer.remainingBalance > 0;
     final discountButton = canRequest
         ? OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: const Size(0, 36),
+              textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
             onPressed: () => _requestDiscount(context),
-            icon: const Icon(Icons.percent_rounded, size: 18),
+            icon: const Icon(Icons.percent_rounded, size: 15),
             label: const Text('Request Discount'),
           )
         : null;
     final pendingNotice =
         widget.canRequestDiscount && customer.hasPendingDiscountRequest
         ? OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: const Size(0, 36),
+              textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
             onPressed: null,
-            icon: const Icon(Icons.hourglass_top_rounded, size: 18),
+            icon: const Icon(Icons.hourglass_top_rounded, size: 15),
             label: const Text('Discount pending'),
           )
         : null;
     final qrButton = widget.canShareQr
         ? OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              minimumSize: const Size(0, 36),
+              textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
             onPressed: () => showCustomerQrDialog(
               context,
               customer: customer,
               store: widget.store,
             ),
-            icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+            icon: const Icon(Icons.qr_code_2_rounded, size: 15),
             label: const Text('Customer QR'),
           )
         : null;
