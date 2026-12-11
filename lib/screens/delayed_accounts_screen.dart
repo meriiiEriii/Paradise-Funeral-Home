@@ -282,7 +282,7 @@ class _DelayedAccountDetailScreenState
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: AccountStatusBadge(status: customer.accountStatus),
+            child: CustomerStatusBadge(customer: customer),
           ),
         ],
       ),

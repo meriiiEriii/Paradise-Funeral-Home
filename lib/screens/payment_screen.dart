@@ -288,7 +288,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ],
                 ),
               ),
-              StatusBadge(status: c.paymentStatus, onGradient: true),
+              CustomerStatusBadge(customer: c, onGradient: true),
             ],
           ),
           const SizedBox(height: 16),
@@ -433,7 +433,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   : const Icon(Icons.check_circle_outline_rounded, size: 19),
               label: Text(
                 c.remainingBalance <= 0
-                    ? 'Fully Paid'
+                    ? 'Paid'
                     : widget.isAdmin
                     ? 'Record Payment'
                     : 'Send for Approval',

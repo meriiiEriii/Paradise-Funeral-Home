@@ -19,6 +19,10 @@ class CustomerTable extends StatelessWidget {
   final void Function(int columnIndex, bool ascending) onSort;
   final ValueChanged<Customer> onRowTap;
 
+  /// Whether a settled account that still waits for approval is called
+  /// "Pending approval" or plain "Paid".
+  final bool showPendingApproval;
+
   static const List<RecordColumn> _columns = [
     RecordColumn('DATE ADDED', width: 68, sortable: true),
     RecordColumn('CUSTOMER', flex: 16),
@@ -29,7 +33,7 @@ class CustomerTable extends StatelessWidget {
     RecordColumn('PAID', width: 72, numeric: true, sortable: true),
     RecordColumn('BALANCE', width: 82, numeric: true, sortable: true),
     // The status block sits apart from the money columns.
-    RecordColumn('STATUS', width: 162, sortable: true, gapBefore: 24),
+    RecordColumn('STATUS', width: 118, sortable: true, gapBefore: 24),
     RecordColumn('REMARKS', flex: 12),
     RecordColumn('DUE DATE', width: 76, sortable: true),
     RecordColumn('DAYS LEFT', width: 62),
@@ -42,6 +46,7 @@ class CustomerTable extends StatelessWidget {
     required this.sortAscending,
     required this.onSort,
     required this.onRowTap,
+    this.showPendingApproval = false,
   });
 
   @override
@@ -121,7 +126,10 @@ class CustomerTable extends StatelessWidget {
           color: c.remainingBalance > 0 ? palette.danger : palette.success,
         ),
       ),
-      AccountStatusBadge(status: c.accountStatus),
+      CustomerStatusBadge(
+        customer: c,
+        showPendingApproval: showPendingApproval,
+      ),
       _constrainedText(context, c.remarks, fallback: '—'),
       Text(
         _formatDate(c.dueDate),

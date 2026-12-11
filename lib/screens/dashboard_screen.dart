@@ -31,7 +31,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _addressCtrl = TextEditingController();
   String _searchQuery = '';
   String _addressQuery = '';
-  String _statusFilter = 'active';
+  String _statusFilter = 'all';
   String _yearFilter = 'all';
   DateTime? _dateAddedFilter;
   DateTime? _dueDateFilter;
@@ -43,7 +43,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   bool get _hasActiveFilters =>
       _addressQuery.isNotEmpty ||
-      _statusFilter != 'active' ||
+      _statusFilter != 'all' ||
       _yearFilter != 'all' ||
       _dateAddedFilter != null ||
       _dueDateFilter != null;
@@ -91,20 +91,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   List<Customer> get _filteredCustomers {
     var customers = widget.store.searchAllCustomers(_searchQuery).where((c) {
-      // The dashboard defaults to active accounts; the filters can surface
-      // any other status.
+      // The dashboard lists every account that is not archived yet; the
+      // status filter narrows it by how the account is paid.
+      if (c.accountStatus == AccountStatus.completed) return false;
       switch (_statusFilter) {
-        case 'active':
-          if (c.accountStatus != AccountStatus.active) return false;
+        case 'unpaid':
+          if (c.customerStatus != CustomerStatus.unpaid) return false;
+          break;
+        case 'partial':
+          if (c.customerStatus != CustomerStatus.partial) return false;
           break;
         case 'delayed':
-          if (c.accountStatus != AccountStatus.delayed) return false;
+          if (c.customerStatus != CustomerStatus.delayed) return false;
           break;
         case 'paid':
-          if (c.accountStatus != AccountStatus.paid) return false;
-          break;
-        case 'completed':
-          if (c.accountStatus != AccountStatus.completed) return false;
+          if (c.customerStatus != CustomerStatus.paid &&
+              c.customerStatus != CustomerStatus.pendingApproval) {
+            return false;
+          }
           break;
       }
       if (_addressQuery.isNotEmpty &&
@@ -149,7 +153,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           result = a.remainingBalance.compareTo(b.remainingBalance);
           break;
         case 8:
-          result = a.paymentStatus.index.compareTo(b.paymentStatus.index);
+          result = a.customerStatus.index.compareTo(b.customerStatus.index);
           break;
         case 10:
           result = a.dueDate.compareTo(b.dueDate);
@@ -385,7 +389,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             accent: palette.accent,
           ),
           StatCard(
-            label: 'Overdue',
+            label: 'Delayed',
             value: '${store.overdueCount}',
             caption: store.overdueCount == 0
                 ? 'All accounts on schedule'
@@ -394,7 +398,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             accent: palette.danger,
           ),
           StatCard(
-            label: 'Paid & awaiting approval',
+            label: 'Pending approval',
             value: '${store.paidCustomerCount}',
             caption: 'Fully paid, not archived yet',
             icon: Icons.verified_outlined,
@@ -542,11 +546,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
           label: _statusLabel(_statusFilter),
           icon: Icons.flag_outlined,
           items: const [
-            ('active', 'Active'),
+            ('all', 'All accounts'),
+            ('unpaid', 'Unpaid'),
+            ('partial', 'Partial Paid'),
             ('delayed', 'Delayed'),
-            ('paid', 'Paid & awaiting approval'),
-            ('completed', 'Fully Paid'),
-            ('all', 'All statuses'),
+            ('paid', 'Paid'),
           ],
           onChanged: (value) => setState(() => _statusFilter = value),
         ),
@@ -590,7 +594,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _addressCtrl.clear();
               setState(() {
                 _addressQuery = '';
-                _statusFilter = 'active';
+                _statusFilter = 'all';
                 _yearFilter = 'all';
                 _dateAddedFilter = null;
                 _dueDateFilter = null;
@@ -605,16 +609,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String _statusLabel(String value) {
     switch (value) {
+      case 'unpaid':
+        return 'Unpaid';
+      case 'partial':
+        return 'Partial Paid';
       case 'delayed':
         return 'Delayed';
       case 'paid':
-        return 'Paid & awaiting approval';
-      case 'completed':
-        return 'Fully Paid';
-      case 'all':
-        return 'All statuses';
+        return 'Paid';
       default:
-        return 'Active';
+        return 'All accounts';
     }
   }
 

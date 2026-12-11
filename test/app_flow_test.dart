@@ -1838,8 +1838,86 @@ void main() {
       final store = _seedStore();
       await _pumpApp(tester, store);
 
-      expect(find.text('PAID & AWAITING APPROVAL'), findsOneWidget);
+      // The stat cards carry the new names.
+      expect(find.text('PENDING APPROVAL'), findsOneWidget);
+      expect(find.text('DELAYED'), findsOneWidget);
       expect(find.text('FULLY PAID'), findsNothing);
+      // The status column shows how the account is paid.
+      expect(find.text('Partial Paid'), findsOneWidget);
+      expect(find.text('Delayed'), findsOneWidget);
+      // On the dashboard a settled account is simply paid.
+      expect(find.text('Paid'), findsOneWidget);
+      expect(find.text('Pending approval'), findsNothing);
+    });
+
+    testWidgets('all customers marks a settled account as pending approval', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9020',
+          name: 'Pending Ana',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.paid,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/search');
+
+      expect(find.text('Pending approval'), findsOneWidget);
+      // Unpaid accounts are called unpaid, not active.
+      expect(find.text('Unpaid'), findsNothing);
+    });
+
+    testWidgets('the dashboard calls the same account paid', (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9020',
+          name: 'Pending Ana',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.paid,
+        ),
+      );
+      await _pumpApp(tester, store);
+
+      expect(find.text('Pending approval'), findsNothing);
+      // Both settled accounts (the seeded one and the awaiting-approval
+      // one) are simply called paid on the dashboard.
+      expect(find.text('Paid'), findsNWidgets(2));
+    });
+
+    testWidgets('the status badge does not stretch towards the remarks', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/search');
+
+      final badgeText = find.text('Partial Paid');
+      expect(badgeText, findsOneWidget);
+      final badgeRect = tester.getRect(badgeText);
+      final remarksRect = tester.getRect(find.text('—').first);
+
+      // The pill ends well before the remarks column begins.
+      expect(remarksRect.left - badgeRect.right, greaterThanOrEqualTo(8));
+    });
+
+    testWidgets('the all customers status filter narrows the list', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/search');
+
+      await tester.tap(find.text('All statuses'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delayed').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jose Dela Cruz'), findsOneWidget);
+      expect(find.text('Maria Santos'), findsNothing);
+      expect(find.text('Ana Reyes'), findsNothing);
     });
   });
 
@@ -1980,7 +2058,7 @@ void main() {
         await _pumpApp(tester, store, initialLocation: route);
 
         final balance = find.textContaining('1,500').first;
-        final badge = find.byType(AccountStatusBadge).first;
+        final badge = find.byType(CustomerStatusBadge).first;
         final balanceRect = tester.getRect(balance);
         final badgeRect = tester.getRect(badge);
 

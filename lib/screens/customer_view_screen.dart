@@ -119,11 +119,7 @@ class _CustomerViewScreenState extends State<CustomerViewScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.link_off_rounded,
-                size: 40,
-                color: palette.muted,
-              ),
+              Icon(Icons.link_off_rounded, size: 40, color: palette.muted),
               const SizedBox(height: 14),
               const Text(
                 'Receipt link is invalid',
@@ -154,13 +150,14 @@ class _CustomerViewScreenState extends State<CustomerViewScreen> {
     final amountPaid = _centavos(data['amountPaidCentavos']);
     final totalDue = _centavos(data['totalDueCentavos']);
     final balance = (totalDue - amountPaid).clamp(0, totalDue);
-    final status = data['accountStatus'] as String? ?? 'active';
     final dueDate = _date(data['dueDate']);
-    final items = (data['items'] as List?)
+    final items =
+        (data['items'] as List?)
             ?.map((item) => Map<String, dynamic>.from(item as Map))
             .toList() ??
         const <Map<String, dynamic>>[];
-    final payments = (data['payments'] as List?)
+    final payments =
+        (data['payments'] as List?)
             ?.map((item) => Map<String, dynamic>.from(item as Map))
             .toList() ??
         const <Map<String, dynamic>>[];
@@ -234,7 +231,11 @@ class _CustomerViewScreenState extends State<CustomerViewScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _row(context, 'Status', _statusLabel(status)),
+                _row(
+                  context,
+                  'Status',
+                  _statusLabel(balance, amountPaid, dueDate),
+                ),
                 _row(context, 'Package', packageName),
                 if (dueDate != null)
                   _row(context, 'Due date', _formatDate(dueDate)),
@@ -388,9 +389,7 @@ class _CustomerViewScreenState extends State<CustomerViewScreen> {
           Expanded(
             child: Text(
               label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.muted,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
             ),
           ),
           Text(
@@ -414,18 +413,17 @@ class _CustomerViewScreenState extends State<CustomerViewScreen> {
     return null;
   }
 
-  String _peso(int centavos) =>
-      formatPeso((centavos / 100));
+  String _peso(int centavos) => formatPeso((centavos / 100));
 
-  String _statusLabel(String status) {
-    switch (status) {
-      case 'delayed':
-        return 'Delayed';
-      case 'completed':
-        return 'Completed';
-      default:
-        return 'Active';
-    }
+  /// The status wording of the receipt, computed from the money on it: an
+  /// account that still owes something is unpaid, partly paid or delayed,
+  /// while a settled account is paid.
+  String _statusLabel(int balance, int amountPaid, DateTime? dueDate) {
+    if (balance <= 0) return 'Paid';
+    final pastDue = dueDate != null && dueDate.isBefore(DateTime.now());
+    if (pastDue) return 'Delayed';
+    if (amountPaid <= 0) return 'Unpaid';
+    return 'Partial Paid';
   }
 
   String _paymentDate(Object? value) {

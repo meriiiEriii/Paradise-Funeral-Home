@@ -3,16 +3,34 @@ import 'package:flutter/material.dart';
 import '../models/customer.dart';
 import '../theme/app_theme.dart';
 
-class StatusBadge extends StatelessWidget {
-  final PaymentStatus status;
+/// The status pill shown for an account.
+///
+/// The wording follows the money of the account: unpaid, partly paid,
+/// delayed, paid - or still waiting for the admin to approve it.
+///
+/// The pill hugs its text instead of filling the space it is given, so a
+/// short label never draws a long empty rectangle across the column.
+class CustomerStatusBadge extends StatelessWidget {
+  final Customer customer;
+
+  /// Whether the pill sits on the coloured hero background.
   final bool onGradient;
 
-  const StatusBadge({super.key, required this.status, this.onGradient = false});
+  /// Whether a settled account that still waits for approval is called
+  /// "Pending approval" or plain "Paid".
+  final bool showPendingApproval;
+
+  const CustomerStatusBadge({
+    super.key,
+    required this.customer,
+    this.onGradient = false,
+    this.showPendingApproval = true,
+  });
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final config = _getConfig(palette);
+    final config = _configFor(palette);
 
     final background = onGradient
         ? Colors.white.withValues(alpha: 0.24)
@@ -21,106 +39,49 @@ class StatusBadge extends StatelessWidget {
         ? Colors.white.withValues(alpha: 0.42)
         : config.color.withValues(alpha: 0.28);
     final foreground = onGradient ? Colors.white : config.color;
-    final dot = onGradient ? Colors.white : config.color;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: border),
+        ),
+        child: Text(
+          config.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          softWrap: false,
+          style: TextStyle(
+            color: foreground,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
           ),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              config.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foreground,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.1,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  _BadgeConfig _getConfig(AppPalette palette) {
-    switch (status) {
-      case PaymentStatus.unpaid:
-        return _BadgeConfig(label: 'Unpaid', color: palette.muted);
-      case PaymentStatus.partiallyPaid:
-        return _BadgeConfig(label: 'Partial', color: palette.warning);
-      case PaymentStatus.overdue:
-        return _BadgeConfig(label: 'Overdue', color: palette.danger);
-      case PaymentStatus.fullyPaid:
-        return _BadgeConfig(label: 'Fully Paid', color: palette.success);
-    }
-  }
-}
-
-class AccountStatusBadge extends StatelessWidget {
-  final AccountStatus status;
-
-  const AccountStatusBadge({super.key, required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final Color color;
-    final String label;
-
-    switch (status) {
-      case AccountStatus.active:
-        color = Theme.of(context).colorScheme.primary;
-        label = 'Active';
-        break;
-      case AccountStatus.delayed:
-        color = palette.danger;
-        label = 'Delayed';
-        break;
-      case AccountStatus.paid:
-        color = palette.warning;
-        label = 'Paid & awaiting approval';
-        break;
-      case AccountStatus.completed:
-        color = palette.success;
-        label = 'Fully Paid';
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: color.withValues(alpha: 0.22)),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        softWrap: false,
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.2,
         ),
       ),
     );
+  }
+
+  _BadgeConfig _configFor(AppPalette palette) {
+    final status = customer.customerStatus;
+    if (status == CustomerStatus.pendingApproval && !showPendingApproval) {
+      return _BadgeConfig(label: 'Paid', color: palette.success);
+    }
+    switch (status) {
+      case CustomerStatus.unpaid:
+        return _BadgeConfig(label: 'Unpaid', color: palette.muted);
+      case CustomerStatus.partial:
+        return _BadgeConfig(label: 'Partial Paid', color: palette.warning);
+      case CustomerStatus.delayed:
+        return _BadgeConfig(label: 'Delayed', color: palette.danger);
+      case CustomerStatus.pendingApproval:
+        return _BadgeConfig(label: 'Pending approval', color: palette.warning);
+      case CustomerStatus.paid:
+        return _BadgeConfig(label: 'Paid', color: palette.success);
+    }
   }
 }
 

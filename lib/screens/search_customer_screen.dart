@@ -66,7 +66,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
           addressMatch ||
           dateMatch;
       if (!textMatch) return false;
-      if (_statusFilter != 'all' && c.accountStatus.name != _statusFilter) {
+      if (_statusFilter != 'all' && c.customerStatus.name != _statusFilter) {
         return false;
       }
       return true;
@@ -97,7 +97,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
           result = a.remainingBalance.compareTo(b.remainingBalance);
           break;
         case 8:
-          result = a.paymentStatus.index.compareTo(b.paymentStatus.index);
+          result = a.customerStatus.index.compareTo(b.customerStatus.index);
           break;
         case 10:
           result = a.dueDate.compareTo(b.dueDate);
@@ -348,10 +348,11 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                                 items: [
                                   for (final entry in const [
                                     ('all', 'All statuses'),
-                                    ('active', 'Active'),
+                                    ('unpaid', 'Unpaid'),
+                                    ('partial', 'Partial Paid'),
                                     ('delayed', 'Delayed'),
-                                    ('paid', 'Paid & awaiting approval'),
-                                    ('completed', 'Fully Paid'),
+                                    ('pendingApproval', 'Pending approval'),
+                                    ('paid', 'Paid'),
                                   ])
                                     DropdownMenuItem(
                                       value: entry.$1,
@@ -371,7 +372,10 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                                 ],
                                 onChanged: (selected) {
                                   if (selected != null) {
-                                    setState(() => _statusFilter = selected);
+                                    setState(() {
+                                      _statusFilter = selected;
+                                      _applyFilters();
+                                    });
                                   }
                                 },
                               ),
@@ -392,6 +396,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                     sortAscending: _sortAscending,
                     onSort: _onSort,
                     onRowTap: _openProfile,
+                    showPendingApproval: true,
                   ),
                 ),
               ),

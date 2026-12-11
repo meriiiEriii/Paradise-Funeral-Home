@@ -301,7 +301,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           ],
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: AccountStatusBadge(status: customer.accountStatus),
+            child: CustomerStatusBadge(customer: customer),
           ),
         ],
       ),
@@ -437,7 +437,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              StatusBadge(status: customer.paymentStatus, onGradient: true),
+              CustomerStatusBadge(customer: customer, onGradient: true),
             ],
           ),
           const SizedBox(height: 18),

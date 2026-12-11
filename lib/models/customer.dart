@@ -2,6 +2,9 @@ enum PaymentStatus { unpaid, partiallyPaid, overdue, fullyPaid }
 
 enum AccountStatus { active, delayed, paid, completed }
 
+/// The wording shown for an account in the status column.
+enum CustomerStatus { unpaid, partial, delayed, pendingApproval, paid }
+
 class PackageItem {
   String name;
   double amount;
@@ -75,8 +78,7 @@ class Customer {
   int get remainingBalanceCentavos => (remainingBalance * 100).round();
 
   bool get hasPendingDiscountRequest =>
-      pendingDiscountRequestId != null &&
-      pendingDiscountRequestId!.isNotEmpty;
+      pendingDiscountRequestId != null && pendingDiscountRequestId!.isNotEmpty;
 
   PaymentStatus get paymentStatus {
     if (remainingBalance <= 0) return PaymentStatus.fullyPaid;
@@ -96,6 +98,22 @@ class Customer {
     if (!isPastDue) return 0;
     final days = DateTime.now().difference(dueDate).inDays;
     return days < 1 ? 1 : days;
+  }
+
+  /// The status wording of the account.
+  ///
+  /// It follows the money: an account that still owes something is unpaid,
+  /// partly paid or delayed, while an account that is settled is paid - or
+  /// still waiting for the admin to approve it.
+  CustomerStatus get customerStatus {
+    if (remainingBalance <= 0) {
+      return accountStatus == AccountStatus.paid
+          ? CustomerStatus.pendingApproval
+          : CustomerStatus.paid;
+    }
+    if (isPastDue) return CustomerStatus.delayed;
+    if (amountPaid <= 0) return CustomerStatus.unpaid;
+    return CustomerStatus.partial;
   }
 
   bool get isOverdueThreeMonths {
@@ -129,10 +147,7 @@ class Customer {
       items: items ?? this.items,
       amountPaid: amountPaid ?? this.amountPaid,
       approvedDiscount: approvedDiscount ?? this.approvedDiscount,
-      pendingDiscountRequestId: identical(
-        pendingDiscountRequestId,
-        _unset,
-      )
+      pendingDiscountRequestId: identical(pendingDiscountRequestId, _unset)
           ? this.pendingDiscountRequestId
           : pendingDiscountRequestId as String?,
       remarks: remarks ?? this.remarks,
