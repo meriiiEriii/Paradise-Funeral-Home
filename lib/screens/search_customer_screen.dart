@@ -88,22 +88,22 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
         case 1:
           result = a.name.toLowerCase().compareTo(b.name.toLowerCase());
           break;
-        case 5:
+        case 4:
           result = a.totalPackageCost.compareTo(b.totalPackageCost);
           break;
-        case 6:
+        case 5:
           result = a.amountPaid.compareTo(b.amountPaid);
           break;
-        case 7:
+        case 6:
           result = a.remainingBalance.compareTo(b.remainingBalance);
           break;
-        case 8:
+        case 7:
           result = widget.store
               .statusFor(a)
               .index
               .compareTo(widget.store.statusFor(b).index);
           break;
-        case 9:
+        case 8:
           result = a.dueDate.compareTo(b.dueDate);
           break;
         default:
@@ -227,7 +227,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
             controller: _searchCtrl,
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
-              hintText: 'Search by name, contact, ID, address, or date...',
+              hintText: 'Search by name, ID, address, or date...',
               prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(

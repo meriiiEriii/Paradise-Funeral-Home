@@ -446,6 +446,10 @@ class FirestoreCustomerRepository implements CustomerRepository {
           'accountStatus': completed
               ? 'completed'
               : (data['accountStatus'] as String? ?? 'active'),
+          if (completed) ...{
+            'paidAt': FieldValue.serverTimestamp(),
+            'completedAt': FieldValue.serverTimestamp(),
+          },
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': user.uid,
         });
@@ -585,6 +589,13 @@ class FirestoreCustomerRepository implements CustomerRepository {
           : (currentStatus == 'paid' || currentStatus == 'completed'
                 ? 'active'
                 : currentStatus),
+      if (fullyPaid) ...{
+        'paidAt': FieldValue.serverTimestamp(),
+        'completedAt': FieldValue.serverTimestamp(),
+      } else ...{
+        'paidAt': FieldValue.delete(),
+        'completedAt': FieldValue.delete(),
+      },
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -669,6 +680,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
       await _customerRef(customer.id).update({
         'accountStatus': 'active',
         'dueDate': Timestamp.fromDate(dueDate),
+        'paidAt': FieldValue.delete(),
+        'completedAt': FieldValue.delete(),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': user.uid,
       });
@@ -691,6 +704,10 @@ class FirestoreCustomerRepository implements CustomerRepository {
     await _run(() async {
       await _customerRef(customer.id).update({
         'accountStatus': 'completed',
+        'paidAt': customer.paidAt == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(customer.paidAt!),
+        'completedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': user.uid,
       });
@@ -1687,6 +1704,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
         orElse: () => AccountStatus.active,
       ),
       lastPaymentDate: _date(data['lastPaymentDate']),
+      paidAt: _date(data['paidAt']),
+      completedAt: _date(data['completedAt']),
     );
   }
 

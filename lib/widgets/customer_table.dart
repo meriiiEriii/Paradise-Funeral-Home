@@ -24,10 +24,9 @@ class CustomerTable extends StatelessWidget {
 
   static const List<RecordColumn> _columns = [
     RecordColumn('DATE ADDED', width: 68, sortable: true),
-    RecordColumn('CUSTOMER', flex: 22),
-    RecordColumn('ADDRESS', flex: 15),
-    RecordColumn('CONTACT', width: 82),
-    RecordColumn('PACKAGE', flex: 12),
+    RecordColumn('CUSTOMER', flex: 24),
+    RecordColumn('ADDRESS', flex: 18),
+    RecordColumn('PACKAGE', flex: 14),
     RecordColumn('COST', width: 72, numeric: true, sortable: true),
     RecordColumn('PAID', width: 72, numeric: true, sortable: true),
     RecordColumn('BALANCE', width: 82, numeric: true, sortable: true),
@@ -96,10 +95,6 @@ class CustomerTable extends StatelessWidget {
         ],
       ),
       _constrainedText(context, c.address),
-      Text(
-        c.contactNumber,
-        style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
-      ),
       _constrainedText(context, c.package),
       Text(
         formatPeso(c.totalPackageCost),

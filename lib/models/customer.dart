@@ -41,6 +41,13 @@ class Customer {
   AccountStatus accountStatus;
   DateTime? lastPaymentDate;
 
+  /// When the account entered the fully paid queue - either because a
+  /// payment settled it or because a requested payment would.
+  DateTime? paidAt;
+
+  /// When the account was archived.
+  DateTime? completedAt;
+
   Customer({
     required this.id,
     DateTime? dateAdded,
@@ -56,6 +63,8 @@ class Customer {
     required this.dueDate,
     this.accountStatus = AccountStatus.active,
     this.lastPaymentDate,
+    this.paidAt,
+    this.completedAt,
   }) : dateAdded = dateAdded ?? DateTime.now();
 
   double get totalPackageCost =>
@@ -136,6 +145,8 @@ class Customer {
     DateTime? dueDate,
     AccountStatus? accountStatus,
     DateTime? lastPaymentDate,
+    Object? paidAt = _unset,
+    Object? completedAt = _unset,
   }) {
     return Customer(
       id: id ?? this.id,
@@ -154,6 +165,10 @@ class Customer {
       dueDate: dueDate ?? this.dueDate,
       accountStatus: accountStatus ?? this.accountStatus,
       lastPaymentDate: lastPaymentDate ?? this.lastPaymentDate,
+      paidAt: identical(paidAt, _unset) ? this.paidAt : paidAt as DateTime?,
+      completedAt: identical(completedAt, _unset)
+          ? this.completedAt
+          : completedAt as DateTime?,
     );
   }
 
@@ -173,6 +188,8 @@ class Customer {
       'dueDate': dueDate.toIso8601String(),
       'accountStatus': accountStatus.name,
       'lastPaymentDate': lastPaymentDate?.toIso8601String(),
+      'paidAt': paidAt?.toIso8601String(),
+      'completedAt': completedAt?.toIso8601String(),
     };
   }
 
@@ -206,6 +223,8 @@ class Customer {
       lastPaymentDate: DateTime.tryParse(
         json['lastPaymentDate'] as String? ?? '',
       ),
+      paidAt: DateTime.tryParse(json['paidAt'] as String? ?? ''),
+      completedAt: DateTime.tryParse(json['completedAt'] as String? ?? ''),
     );
   }
 }

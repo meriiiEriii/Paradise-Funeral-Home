@@ -396,10 +396,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
           TextField(
             controller: _amountCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _recordPayment(),
             style: theme.textTheme.bodyMedium,
             decoration: const InputDecoration(
               labelText: 'Payment Amount',
-              prefixText: '₱ ',
+              prefixText: '? ',
               prefixIcon: Icon(Icons.attach_money_rounded, size: 19),
               hintText: 'Enter amount to pay',
             ),

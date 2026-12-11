@@ -1116,6 +1116,68 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    test('the fully paid queue stacks with the newest on top', () async {
+      final store = CustomerStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0001',
+          name: 'First In',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.paid,
+          dateAdded: DateTime(2026, 1, 1),
+        ),
+      );
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0002',
+          name: 'Second In',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.paid,
+          dateAdded: DateTime(2026, 2, 1),
+        ),
+      );
+      store.addCustomer(_customer(id: 'CUS-0003', name: 'Requested Last'));
+      await store.requestPayment('CUS-0003', 1000);
+
+      expect(store.paidCustomers.map((c) => c.id).toList(), [
+        'CUS-0003',
+        'CUS-0002',
+        'CUS-0001',
+      ]);
+    });
+
+    testWidgets('the archive lists the date completed first', (tester) async {
+      final store = _seedStore();
+      store.markAsCompleted(store.getCustomerById('CUS-0003')!);
+
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      final completedHeader = tester.getRect(find.text('DATE COMPLETED'));
+      final addedHeader = tester.getRect(find.text('DATE ADDED'));
+      expect(completedHeader.left, lessThan(addedHeader.left));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('pressing enter records the payment', (tester) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/payment');
+
+      await tester.enterText(find.byType(TextField).first, 'Maria');
+      await tester.pumpAndSettle();
+      expect(find.text('Maria Santos'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, '1500');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      final maria = store.getCustomerById('CUS-0001')!;
+      expect(maria.amountPaid, 2000);
+      expect(maria.accountStatus, AccountStatus.completed);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('staff profile can record payments and request discounts', (
       tester,
     ) async {

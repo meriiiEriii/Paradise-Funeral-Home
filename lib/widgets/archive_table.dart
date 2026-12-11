@@ -21,12 +21,13 @@ class ArchiveTable extends StatelessWidget {
   final ValueChanged<Customer> onRowTap;
 
   static const List<RecordColumn> _columns = [
-    RecordColumn('DATE ADDED', width: 70, sortable: true),
-    RecordColumn('CUSTOMER', flex: 12),
-    RecordColumn('ADDRESS', flex: 7),
-    RecordColumn('CONTACT', width: 84),
-    RecordColumn('PACKAGE', flex: 11),
-    RecordColumn('COST', width: 78, numeric: true, sortable: true),
+    RecordColumn('DATE COMPLETED', flex: 11, sortable: true),
+    RecordColumn('DATE ADDED', flex: 11, sortable: true),
+    RecordColumn('CUSTOMER', flex: 16),
+    RecordColumn('ADDRESS', flex: 13),
+    RecordColumn('CONTACT', flex: 11),
+    RecordColumn('PACKAGE', flex: 13),
+    RecordColumn('COST', flex: 10, numeric: true, sortable: true),
   ];
 
   const ArchiveTable({
@@ -55,6 +56,13 @@ class ArchiveTable extends StatelessWidget {
     final palette = AppPalette.of(context);
 
     return [
+      Text(
+        c.completedAt == null ? '—' : _formatDate(c.completedAt!),
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11.5,
+          color: palette.muted,
+        ),
+      ),
       Text(
         _formatDate(c.dateAdded),
         style: theme.textTheme.bodySmall?.copyWith(

@@ -74,7 +74,9 @@ class CustomerStatusBadge extends StatelessWidget {
       case CustomerStatus.unpaid:
         return _BadgeConfig(label: 'Unpaid', color: palette.muted);
       case CustomerStatus.partial:
-        return _BadgeConfig(label: 'Partial Paid', color: palette.warning);
+        // A cooler tone than the amber used for pending approval, so the
+        // two statuses never look the same.
+        return _BadgeConfig(label: 'Partial Paid', color: palette.accent);
       case CustomerStatus.delayed:
         return _BadgeConfig(label: 'Delayed', color: palette.danger);
       case CustomerStatus.pendingApproval:

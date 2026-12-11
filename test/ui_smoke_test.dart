@@ -78,9 +78,8 @@ void main() {
     await _pumpApp(tester, const Size(1400, 900));
 
     expect(find.text('Paradise Funeral Home'), findsWidgets);
-    expect(find.text('Active Accounts'), findsOneWidget);
     expect(find.text('Maria Santos'), findsOneWidget);
-    expect(find.text('ACTIVE ACCOUNTS'), findsOneWidget);
+    expect(find.text('UNPAID'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -118,10 +117,7 @@ void main() {
     await _pumpApp(tester, const Size(1400, 900));
 
     Future<void> openRoute(String label) async {
-      final navVisible = find
-          .text('Management System')
-          .evaluate()
-          .isNotEmpty;
+      final navVisible = find.text('Management System').evaluate().isNotEmpty;
       if (!navVisible) {
         final menu = find.byTooltip('Open menu');
         if (menu.evaluate().isNotEmpty) {
@@ -170,10 +166,7 @@ void main() {
     await _pumpApp(tester, const Size(420, 900));
 
     Future<void> openRoute(String label) async {
-      final navVisible = find
-          .text('Management System')
-          .evaluate()
-          .isNotEmpty;
+      final navVisible = find.text('Management System').evaluate().isNotEmpty;
       if (!navVisible) {
         final menu = find.byTooltip('Open menu');
         if (menu.evaluate().isNotEmpty) {
@@ -235,10 +228,7 @@ void main() {
     await _pumpApp(tester, const Size(320, 900));
 
     Future<void> openRoute(String label) async {
-      final navVisible = find
-          .text('Management System')
-          .evaluate()
-          .isNotEmpty;
+      final navVisible = find.text('Management System').evaluate().isNotEmpty;
       if (!navVisible) {
         final menu = find.byTooltip('Open menu');
         if (menu.evaluate().isNotEmpty) {
@@ -280,7 +270,7 @@ void main() {
   testWidgets('Dashboard handles a short desktop window', (tester) async {
     await _pumpApp(tester, const Size(1000, 480));
 
-    expect(find.text('ACTIVE ACCOUNTS'), findsOneWidget);
+    expect(find.text('UNPAID'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

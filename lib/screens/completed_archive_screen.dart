@@ -22,6 +22,7 @@ class CompletedArchiveScreen extends StatefulWidget {
 
 class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
   final _searchCtrl = TextEditingController();
+  String _yearFilter = 'all';
   List<Customer> _results = [];
   int? _sortColumnIndex;
   bool _sortAscending = true;
@@ -54,12 +55,26 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
     });
   }
 
+  /// The year an account was archived, falling back to the year it was
+  /// added for records archived before the date was tracked.
+  int _archivedYear(Customer customer) =>
+      customer.completedAt?.year ?? customer.dateAdded.year;
+
+  List<String> get _availableYears {
+    final years =
+        widget.store.completedCustomers.map(_archivedYear).toSet().toList()
+          ..sort();
+    return [for (final year in years.reversed) year.toString()];
+  }
+
   List<Customer> _filtered(List<Customer> completed) {
     final query = _searchCtrl.text.toLowerCase();
     return completed.where((c) {
+      if (_yearFilter != 'all' && _archivedYear(c).toString() != _yearFilter) {
+        return false;
+      }
       if (query.isEmpty) return true;
       return c.name.toLowerCase().contains(query) ||
-          c.contactNumber.contains(query) ||
           c.id.toLowerCase().contains(query) ||
           c.address.toLowerCase().contains(query) ||
           _formatDate(c.dateAdded).toLowerCase().contains(query);
@@ -74,12 +89,19 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
         int result;
         switch (columnIndex) {
           case 0:
-            result = a.dateAdded.compareTo(b.dateAdded);
+            result = _archivedYear(a) == _archivedYear(b)
+                ? (a.completedAt ?? a.dateAdded).compareTo(
+                    b.completedAt ?? b.dateAdded,
+                  )
+                : _archivedYear(a).compareTo(_archivedYear(b));
             break;
           case 1:
+            result = a.dateAdded.compareTo(b.dateAdded);
+            break;
+          case 2:
             result = a.name.toLowerCase().compareTo(b.name.toLowerCase());
             break;
-          case 5:
+          case 6:
             result = a.totalPackageCost.compareTo(b.totalPackageCost);
             break;
           default:
@@ -240,6 +262,11 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                           titleRow,
                           const SizedBox(height: 10),
                           searchField,
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _yearDropdown(theme, palette),
+                          ),
                         ],
                       );
                     }
@@ -248,6 +275,8 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                         Expanded(child: titleRow),
                         const SizedBox(width: 8),
                         SizedBox(width: 220, child: searchField),
+                        const SizedBox(width: 8),
+                        _yearDropdown(theme, palette),
                       ],
                     );
                   },
@@ -259,7 +288,7 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
                     ? const EmptyState(
                         icon: Icons.person_off_outlined,
                         title: 'No matching records',
-                        message: 'Try a different name, contact number, or ID.',
+                        message: 'Try a different name, address, or ID.',
                       )
                     : SingleChildScrollView(
                         child: ArchiveTable(
@@ -280,6 +309,50 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
 
   void _openProfile(Customer customer) {
     context.push('/customer/${customer.id}');
+  }
+
+  /// The archive's year filter, styled like the dashboard's dropdowns.
+  Widget _yearDropdown(ThemeData theme, AppPalette palette) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _yearFilter,
+          isDense: true,
+          borderRadius: BorderRadius.circular(10),
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurface,
+          ),
+          items: [
+            const DropdownMenuItem(
+              value: 'all',
+              child: Row(
+                children: [
+                  Icon(Icons.calendar_today_outlined, size: 15),
+                  SizedBox(width: 6),
+                  Text('All years'),
+                ],
+              ),
+            ),
+            for (final year in _availableYears)
+              DropdownMenuItem(value: year, child: Text(year)),
+          ],
+          onChanged: (selected) {
+            if (selected == null) return;
+            setState(() {
+              _yearFilter = selected;
+              _results = _filtered(widget.store.completedCustomers);
+            });
+          },
+        ),
+      ),
+    );
   }
 
   String _formatDate(DateTime date) {

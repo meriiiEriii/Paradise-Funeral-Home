@@ -69,12 +69,30 @@ class CustomerStore extends ChangeNotifier {
   ///
   /// This also covers accounts whose requested payment would settle them:
   /// the staff member has collected the money, and the admin still has to
-  /// approve it before the account is archived.
+  /// approve it before the account is archived. The queue is stacked - the
+  /// account that entered it last sits on top.
   List<Customer> get paidCustomers =>
       _customers
           .where((c) => statusFor(c) == CustomerStatus.pendingApproval)
           .toList()
-        ..sort(_newestFirst);
+        ..sort((a, b) => _queueEntry(b).compareTo(_queueEntry(a)));
+
+  /// When an account entered the fully paid queue: the newest pending
+  /// payment request, or the moment a payment settled it.
+  DateTime _queueEntry(Customer customer) {
+    DateTime? requestedAt;
+    for (final request in _paymentRequests) {
+      if (request.isPending && request.customerId == customer.id) {
+        if (requestedAt == null || request.requestedAt.isAfter(requestedAt)) {
+          requestedAt = request.requestedAt;
+        }
+      }
+    }
+    return requestedAt ??
+        customer.paidAt ??
+        customer.lastPaymentDate ??
+        customer.dateAdded;
+  }
 
   /// The total amount of a customer's payment requests that are still
   /// waiting for the admin's approval.
@@ -211,6 +229,10 @@ class CustomerStore extends ChangeNotifier {
   int get totalActiveCustomers => activeCustomers.length;
   int get totalDelayedCustomers => delayedCustomers.length;
   int get totalCompletedCustomers => completedCustomers.length;
+
+  /// Accounts that have not paid anything yet.
+  int get unpaidCount =>
+      _customers.where((c) => c.customerStatus == CustomerStatus.unpaid).length;
 
   double get totalRevenue => [
     ...activeCustomers,
@@ -414,7 +436,6 @@ class CustomerStore extends ChangeNotifier {
         .where(
           (c) =>
               c.name.toLowerCase().contains(q) ||
-              c.contactNumber.contains(q) ||
               c.id.toLowerCase().contains(q),
         )
         .toList();
@@ -512,6 +533,7 @@ class CustomerStore extends ChangeNotifier {
       final updated = customer.copyWith(
         amountPaid: customer.amountPaid + amount,
         lastPaymentDate: DateTime.now(),
+        paidAt: customer.paidAt ?? DateTime.now(),
       );
       final balanceAfter = updated.remainingBalance;
       final payments = [...?_localPayments[customerId]];
@@ -528,7 +550,10 @@ class CustomerStore extends ChangeNotifier {
       // A payment recorded by the administration settles the account for
       // good: it is fully paid and moves straight to the archive.
       _customers[index] = updated.remainingBalance <= 0
-          ? updated.copyWith(accountStatus: AccountStatus.completed)
+          ? updated.copyWith(
+              accountStatus: AccountStatus.completed,
+              completedAt: DateTime.now(),
+            )
           : updated;
       applyBusinessRules();
       notifyListeners();
@@ -557,6 +582,8 @@ class CustomerStore extends ChangeNotifier {
         dueDate: customer.dueDate.isBefore(now)
             ? now.add(const Duration(days: 30))
             : customer.dueDate,
+        paidAt: null,
+        completedAt: null,
       );
       notifyListeners();
     }
@@ -571,6 +598,8 @@ class CustomerStore extends ChangeNotifier {
     if (index != -1) {
       _customers[index] = customer.copyWith(
         accountStatus: AccountStatus.completed,
+        completedAt: DateTime.now(),
+        paidAt: customer.paidAt ?? DateTime.now(),
       );
       notifyListeners();
     }
@@ -1063,13 +1092,19 @@ class CustomerStore extends ChangeNotifier {
         .fold(0.0, (sum, p) => sum + p.amount);
     final updated = customer.copyWith(amountPaid: totalPaid);
     _customers[index] = updated.remainingBalance <= 0
-        ? updated.copyWith(accountStatus: AccountStatus.completed)
+        ? updated.copyWith(
+            accountStatus: AccountStatus.completed,
+            paidAt: customer.paidAt ?? DateTime.now(),
+            completedAt: DateTime.now(),
+          )
         : updated.copyWith(
             accountStatus:
                 customer.accountStatus == AccountStatus.paid ||
                     customer.accountStatus == AccountStatus.completed
                 ? AccountStatus.active
                 : customer.accountStatus,
+            paidAt: null,
+            completedAt: null,
           );
     notifyListeners();
   }

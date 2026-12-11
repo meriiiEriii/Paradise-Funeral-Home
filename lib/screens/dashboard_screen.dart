@@ -32,7 +32,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _searchQuery = '';
   String _addressQuery = '';
   String _statusFilter = 'all';
-  String _yearFilter = 'all';
   DateTime? _dateAddedFilter;
   DateTime? _dueDateFilter;
   bool _sortAscending = true;
@@ -44,19 +43,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool get _hasActiveFilters =>
       _addressQuery.isNotEmpty ||
       _statusFilter != 'all' ||
-      _yearFilter != 'all' ||
       _dateAddedFilter != null ||
       _dueDateFilter != null;
 
   bool _sameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
-
-  List<String> get _availableYears {
-    final years =
-        widget.store.allCustomers.map((c) => c.dateAdded.year).toSet().toList()
-          ..sort((a, b) => b.compareTo(a));
-    return years.map((year) => year.toString()).toList();
-  }
 
   @override
   void initState() {
@@ -118,9 +109,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           !c.address.toLowerCase().contains(_addressQuery.toLowerCase())) {
         return false;
       }
-      if (_yearFilter != 'all' && c.dateAdded.year.toString() != _yearFilter) {
-        return false;
-      }
       if (_dateAddedFilter != null &&
           !_sameDay(c.dateAdded, _dateAddedFilter!)) {
         return false;
@@ -146,22 +134,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
         case 1:
           result = a.name.toLowerCase().compareTo(b.name.toLowerCase());
           break;
-        case 5:
+        case 4:
           result = a.totalPackageCost.compareTo(b.totalPackageCost);
           break;
-        case 6:
+        case 5:
           result = a.amountPaid.compareTo(b.amountPaid);
           break;
-        case 7:
+        case 6:
           result = a.remainingBalance.compareTo(b.remainingBalance);
           break;
-        case 8:
+        case 7:
           result = widget.store
               .statusFor(a)
               .index
               .compareTo(widget.store.statusFor(b).index);
           break;
-        case 9:
+        case 8:
           result = a.dueDate.compareTo(b.dueDate);
           break;
         default:
@@ -381,14 +369,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
         final cards = [
           StatCard(
-            label: 'Active accounts',
-            value: '${store.totalActiveCustomers}',
-            caption: 'of ${store.allCustomers.length} total clients',
+            label: 'Unpaid',
+            value: '${store.unpaidCount}',
+            caption: "Haven't paid anything yet",
             icon: Icons.groups_2_outlined,
             accent: scheme.primary,
           ),
           StatCard(
-            label: 'Package revenue',
+            label: 'Revenue',
             value: '₱${formatNumber(store.totalRevenue.round())}',
             caption: 'Across active accounts',
             icon: Icons.trending_up_rounded,
@@ -520,6 +508,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         SizedBox(
           width: 190,
+          height: 40,
           child: TextField(
             controller: _addressCtrl,
             style: theme.textTheme.bodySmall,
@@ -529,7 +518,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
-                vertical: 12,
+                vertical: 0,
               ),
               suffixIcon: _addressQuery.isNotEmpty
                   ? IconButton(
@@ -560,18 +549,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
           onChanged: (value) => setState(() => _statusFilter = value),
         ),
-        _filterDropdown(
-          theme,
-          palette,
-          value: _yearFilter,
-          label: _yearFilter == 'all' ? 'All years' : _yearFilter,
-          icon: Icons.calendar_today_outlined,
-          items: [
-            ('all', 'All years'),
-            for (final year in _availableYears) (year, year),
-          ],
-          onChanged: (value) => setState(() => _yearFilter = value),
-        ),
+
         _filterDateChip(
           theme,
           palette,
@@ -601,7 +579,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               setState(() {
                 _addressQuery = '';
                 _statusFilter = 'all';
-                _yearFilter = 'all';
                 _dateAddedFilter = null;
                 _dueDateFilter = null;
               });
@@ -638,6 +615,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required ValueChanged<String> onChanged,
   }) {
     return Container(
+      height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -646,7 +624,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: DropdownButtonHideUnderline(
         child: SizedBox(
-          width: 190,
+          width: 170,
           child: DropdownButton<String>(
             value: value,
             isDense: true,
@@ -693,6 +671,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     required VoidCallback onClear,
   }) {
     return Container(
+      height: 40,
+      width: 190,
       padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
       decoration: BoxDecoration(
         color: selected ? palette.brandSoft : theme.colorScheme.surface,
@@ -704,7 +684,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           InkWell(
             borderRadius: BorderRadius.circular(8),
@@ -722,22 +701,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         : palette.muted,
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    label,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: selected
-                          ? Theme.of(context).colorScheme.primary
-                          : theme.colorScheme.onSurface,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: selected
+                            ? Theme.of(context).colorScheme.primary
+                            : theme.colorScheme.onSurface,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          const Spacer(),
           if (selected)
             IconButton(
               tooltip: 'Clear',
+              visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.close_rounded, size: 15),
               onPressed: onClear,
             ),
