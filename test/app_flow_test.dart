@@ -15,6 +15,7 @@ import 'package:inventory/utils/validators.dart';
 import 'package:inventory/widgets/archive_table.dart';
 import 'package:inventory/widgets/customer_table.dart';
 import 'package:inventory/widgets/record_table.dart';
+import 'package:inventory/widgets/status_badge.dart';
 
 import 'support/fake_auth_session.dart';
 import 'support/fake_firestore_repository.dart';
@@ -1282,8 +1283,9 @@ void main() {
   });
 
   group('Completed / Archive list', () {
-    testWidgets('renders the excel-style table with restore and delete '
-        'actions', (tester) async {
+    testWidgets('renders the excel-style table without an actions column', (
+      tester,
+    ) async {
       final store = _seedStore();
       store.addCustomer(
         _customer(
@@ -1306,8 +1308,32 @@ void main() {
       expect(find.text('PAID'), findsNothing);
       expect(find.text('BALANCE'), findsNothing);
 
+      // The restore and delete actions live in the customer profile now.
+      expect(find.text('ACTIONS'), findsNothing);
+      expect(find.byTooltip('Restore to active accounts'), findsNothing);
+      expect(find.byTooltip('Delete permanently'), findsNothing);
+    });
+
+    testWidgets('the profile restores an archived account after asking for '
+        'permission', (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-0009',
+          name: 'Done Client',
+          cost: 1500,
+          paid: 1500,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      await tester.tap(find.text('Done Client'));
+      await tester.pumpAndSettle();
+      expect(find.text('Archived account'), findsOneWidget);
+
       // Restore asks for permission first.
-      await tester.tap(find.byTooltip('Restore to active accounts'));
+      await tester.tap(find.text('Restore to active accounts'));
       await tester.pumpAndSettle();
       expect(find.text('Restore to active accounts?'), findsOneWidget);
       await tester.tap(find.text('Restore').last);
@@ -1318,9 +1344,8 @@ void main() {
       );
     });
 
-    testWidgets('delete asks for permission and removes the record', (
-      tester,
-    ) async {
+    testWidgets('the profile deletes an archived account after asking for '
+        'permission', (tester) async {
       final store = _seedStore();
       store.addCustomer(
         _customer(
@@ -1333,7 +1358,10 @@ void main() {
       );
       await _pumpApp(tester, store, initialLocation: '/completed');
 
-      await tester.tap(find.byTooltip('Delete permanently'));
+      await tester.tap(find.text('Gone Client'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Delete permanently'));
       await tester.pumpAndSettle();
       expect(find.text('Delete permanently?'), findsOneWidget);
       expect(find.textContaining('erased permanently'), findsOneWidget);
@@ -1556,6 +1584,7 @@ void main() {
         ),
       ]);
       final store = CustomerStore(repository: repository);
+      store.setActorUser(adminUser);
       await store.addCustomer(
         _customer(
           id: 'CUS-9003',
@@ -1587,6 +1616,95 @@ void main() {
           .toList();
       expect(again, hasLength(3));
     });
+
+    test('a second session does not announce the same account twice', () async {
+      final repository = FakeFirestoreRepository();
+      repository.staffList.add(
+        StaffRequest(
+          uid: staffUser.uid,
+          name: 'Sam Staff',
+          email: 'sam@cipms.test',
+          requestedAt: DateTime.now(),
+        ),
+      );
+      final adminStore = CustomerStore(repository: repository);
+      adminStore.setActorUser(adminUser);
+      await adminStore.addCustomer(
+        _customer(
+          id: 'CUS-9005',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      );
+      await adminStore.checkOverdueNotifications();
+
+      // A staff session that starts later finds the same account and must
+      // not add a second copy of the notices.
+      final staffStore = CustomerStore(repository: repository);
+      staffStore.setActorUser(staffUser);
+      await staffStore.reload();
+      await Future<void>.delayed(Duration.zero);
+      await staffStore.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      expect(overdue, hasLength(2));
+      expect(overdue.map((n) => n.id).toSet(), hasLength(2));
+    });
+
+    test('a staff session notifies itself about an overdue account', () async {
+      final repository = FakeFirestoreRepository();
+      final store = CustomerStore(repository: repository);
+      store.setActorUser(staffUser);
+      await store.addCustomer(
+        _customer(
+          id: 'CUS-9011',
+          name: 'Late Payer',
+          cost: 2000,
+          paid: 500,
+          dueDate: DateTime.now().subtract(const Duration(days: 2)),
+        ),
+      );
+
+      await store.checkOverdueNotifications();
+
+      final overdue = repository.notifications
+          .where((n) => n.type == AppNotificationType.customerOverdue)
+          .toList();
+      expect(overdue, hasLength(1));
+      expect(overdue.single.recipientUid, staffUser.uid);
+      // A staff session never writes the administrator copy.
+      expect(overdue.single.audienceRole, isNull);
+    });
+
+    test(
+      'the notifications list keeps one notice per account and day',
+      () async {
+        final repository = FakeFirestoreRepository();
+        final now = DateTime.now();
+        for (final id in ['N1', 'N2']) {
+          repository.notifications.add(
+            AppNotification(
+              id: id,
+              type: AppNotificationType.customerOverdue,
+              title: 'Account past due',
+              message: 'Late Payer (CUS-0001) is now 2 day(s) past due.',
+              audienceRole: 'admin',
+              customerId: 'CUS-0001',
+              createdAt: now,
+            ),
+          );
+        }
+        final store = CustomerStore(repository: repository);
+        await store.reload();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(store.notificationsFor(adminUser), hasLength(1));
+      },
+    );
 
     testWidgets('the delayed accounts page reports how many days are late', (
       tester,
@@ -1651,6 +1769,7 @@ void main() {
       final repository = FakeFirestoreRepository()
         ..failFetchApprovedStaff = true;
       final store = CustomerStore(repository: repository);
+      store.setActorUser(adminUser);
       await store.addCustomer(
         _customer(
           id: 'CUS-9006',
@@ -1825,7 +1944,6 @@ void main() {
       // carries 11 gaps.
       expect(gapCount(find.byType(CustomerTable)), greaterThanOrEqualTo(11));
     });
-
     testWidgets('archive columns keep a gap between them', (tester) async {
       final store = _seedStore();
       store.addCustomer(
@@ -1849,8 +1967,30 @@ void main() {
           .evaluate()
           .length;
 
-      // The archive table has 7 columns -> 6 gaps per row.
-      expect(gaps, greaterThanOrEqualTo(6));
+      // The archive table has 6 columns -> 5 gaps per row.
+      expect(gaps, greaterThanOrEqualTo(5));
+    });
+
+    testWidgets('the balance and the status column are clearly separated', (
+      tester,
+    ) async {
+      final store = _seedStore();
+
+      for (final route in ['/dashboard', '/search']) {
+        await _pumpApp(tester, store, initialLocation: route);
+
+        final balance = find.textContaining('1,500').first;
+        final badge = find.byType(AccountStatusBadge).first;
+        final balanceRect = tester.getRect(balance);
+        final badgeRect = tester.getRect(badge);
+
+        // The status block sits apart from the money columns.
+        expect(
+          badgeRect.left - balanceRect.right,
+          greaterThanOrEqualTo(30),
+          reason: 'on $route',
+        );
+      }
     });
   });
 }

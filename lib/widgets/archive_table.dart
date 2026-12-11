@@ -8,8 +8,8 @@ import 'record_table.dart';
 /// Excel-style list of archived (completed) accounts: sortable columns,
 /// zebra rows, hover highlight, and row tap-to-open - mirroring the
 /// All Customers table. Status, Remarks, Due Date, Days Left, Paid and
-/// Balance columns are intentionally omitted, and an Actions column holds
-/// the restore and delete shortcuts.
+/// Balance columns are intentionally omitted. Restoring and deleting an
+/// archived account happens inside the customer profile.
 ///
 /// Like the customer table it fills the whole card width, so both lists
 /// look and measure the same.
@@ -19,18 +19,14 @@ class ArchiveTable extends StatelessWidget {
   final bool sortAscending;
   final void Function(int columnIndex, bool ascending) onSort;
   final ValueChanged<Customer> onRowTap;
-  final void Function(Customer customer) onRestore;
-  final void Function(Customer customer) onDelete;
-  final bool canEdit;
 
   static const List<RecordColumn> _columns = [
-    RecordColumn('DATE ADDED', width: 72, sortable: true),
-    RecordColumn('CUSTOMER', flex: 14),
-    RecordColumn('ADDRESS', flex: 10),
-    RecordColumn('CONTACT', width: 88),
-    RecordColumn('PACKAGE', flex: 10),
-    RecordColumn('COST', width: 80, numeric: true, sortable: true),
-    RecordColumn('ACTIONS', flex: 6),
+    RecordColumn('DATE ADDED', width: 70, sortable: true),
+    RecordColumn('CUSTOMER', flex: 12),
+    RecordColumn('ADDRESS', flex: 7),
+    RecordColumn('CONTACT', width: 84),
+    RecordColumn('PACKAGE', flex: 11),
+    RecordColumn('COST', width: 78, numeric: true, sortable: true),
   ];
 
   const ArchiveTable({
@@ -40,9 +36,6 @@ class ArchiveTable extends StatelessWidget {
     required this.sortAscending,
     required this.onSort,
     required this.onRowTap,
-    required this.onRestore,
-    required this.onDelete,
-    this.canEdit = false,
   });
 
   @override
@@ -122,40 +115,6 @@ class ArchiveTable extends StatelessWidget {
           fontWeight: FontWeight.w500,
         ),
       ),
-      if (canEdit)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            IconButton(
-              tooltip: 'Restore to active accounts',
-              icon: Icon(
-                Icons.restore_rounded,
-                size: 17,
-                color: palette.success,
-              ),
-              visualDensity: VisualDensity.compact,
-              onPressed: () => onRestore(c),
-            ),
-            IconButton(
-              tooltip: 'Delete permanently',
-              icon: Icon(
-                Icons.delete_outline_rounded,
-                size: 17,
-                color: palette.danger,
-              ),
-              visualDensity: VisualDensity.compact,
-              onPressed: () => onDelete(c),
-            ),
-          ],
-        )
-      else
-        Text(
-          '—',
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontSize: 11.5,
-            color: palette.muted,
-          ),
-        ),
     ];
   }
 

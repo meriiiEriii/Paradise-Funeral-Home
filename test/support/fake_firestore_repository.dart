@@ -282,25 +282,35 @@ class FakeFirestoreRepository implements CustomerRepository {
     required String customerId,
     String? audienceRole,
     String? recipientUid,
+    String? notificationId,
   }) async {
     if (failCreateForAudienceRole != null &&
         audienceRole == failCreateForAudienceRole) {
       throw StateError('createNotification is not allowed for $audienceRole');
     }
-    notifications.insert(
-      0,
-      AppNotification(
-        id: nextId('NT-'),
-        type: type,
-        title: title,
-        message: message,
-        audienceRole: audienceRole,
-        recipientUid: recipientUid,
-        customerId: customerId,
-        createdAt: DateTime.now(),
-      ),
+    final id = notificationId ?? nextId('NT-');
+    final existing = notifications.indexWhere((n) => n.id == id);
+    final notification = AppNotification(
+      id: id,
+      type: type,
+      title: title,
+      message: message,
+      audienceRole: audienceRole,
+      recipientUid: recipientUid,
+      customerId: customerId,
+      createdAt: DateTime.now(),
     );
+    if (existing == -1) {
+      notifications.insert(0, notification);
+    } else {
+      notifications[existing] = notification;
+    }
     Future.microtask(() => _notificationsController.add([...notifications]));
+  }
+
+  @override
+  Future<bool> notificationExists(String notificationId) async {
+    return notifications.any((n) => n.id == notificationId);
   }
 
   @override

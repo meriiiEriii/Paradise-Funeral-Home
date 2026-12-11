@@ -23,12 +23,16 @@ class RecordColumn {
   /// Whether tapping the header sorts by this column.
   final bool sortable;
 
+  /// Extra clear space kept before this column, on top of [columnGap].
+  final double gapBefore;
+
   const RecordColumn(
     this.title, {
     this.flex = 0,
     this.width = 0,
     this.numeric = false,
     this.sortable = false,
+    this.gapBefore = 0,
   });
 }
 
@@ -103,7 +107,8 @@ class _RecordTableState extends State<RecordTable> {
           child: Row(
             children: [
               for (var index = 0; index < widget.columns.length; index++) ...[
-                if (index > 0) const SizedBox(width: columnGap),
+                if (index > 0)
+                  SizedBox(width: columnGap + widget.columns[index].gapBefore),
                 _buildHeaderCell(context, index),
               ],
             ],
@@ -203,7 +208,8 @@ class _RecordTableState extends State<RecordTable> {
           child: Row(
             children: [
               for (var index = 0; index < widget.columns.length; index++) ...[
-                if (index > 0) const SizedBox(width: columnGap),
+                if (index > 0)
+                  SizedBox(width: columnGap + widget.columns[index].gapBefore),
                 _buildCell(widget.columns[index], widget.rows[rowIndex][index]),
               ],
             ],

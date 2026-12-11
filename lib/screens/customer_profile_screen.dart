@@ -22,6 +22,11 @@ class CustomerProfileScreen extends StatefulWidget {
   final bool canShareQr;
   final bool isAdmin;
 
+  /// Whether the signed-in account may restore or delete an archived
+  /// account. It follows the real account, not the previewed role, so the
+  /// buttons never disappear while an administrator previews the staff view.
+  final bool canManageArchive;
+
   const CustomerProfileScreen({
     super.key,
     required this.store,
@@ -30,6 +35,7 @@ class CustomerProfileScreen extends StatefulWidget {
     this.canRequestDiscount = false,
     this.canShareQr = false,
     this.isAdmin = false,
+    this.canManageArchive = false,
   });
 
   @override
@@ -177,12 +183,13 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     for (final entry in _editItems) {
       final itemName = _titleCase(entry.nameCtrl.text);
       final itemAmount = double.tryParse(entry.amountCtrl.text.trim()) ?? 0;
-      final isBlank = itemName.isEmpty &&
-          entry.amountCtrl.text.trim().isEmpty;
+      final isBlank = itemName.isEmpty && entry.amountCtrl.text.trim().isEmpty;
       if (isBlank) continue;
       if (itemName.isEmpty || itemAmount <= 0) {
-        setState(() => _editError =
-            'Every package item needs a name and a valid amount.');
+        setState(
+          () => _editError =
+              'Every package item needs a name and a valid amount.',
+        );
         return;
       }
       items.add(PackageItem(name: itemName, amount: itemAmount));
@@ -192,13 +199,17 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       return;
     }
     final newTotal = items.fold(0.0, (sum, item) => sum + item.amount);
-    final newTotalDue = (newTotal - customer.approvedDiscount)
-        .clamp(0.0, double.infinity);
+    final newTotalDue = (newTotal - customer.approvedDiscount).clamp(
+      0.0,
+      double.infinity,
+    );
     if (customer.amountPaid > newTotalDue) {
-      setState(() => _editError =
-          'The new total (${formatPeso(newTotalDue)}) is lower than the '
-          'amount already paid (${formatPeso(customer.amountPaid)}). '
-          'Adjust the package items first.');
+      setState(
+        () => _editError =
+            'The new total (${formatPeso(newTotalDue)}) is lower than the '
+            'amount already paid (${formatPeso(customer.amountPaid)}). '
+            'Adjust the package items first.',
+      );
       return;
     }
 
@@ -299,7 +310,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1180),
-          child: Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_editing) ...[
@@ -327,6 +338,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                         _buildRemarksCard(context),
                         if (customer.remarks.isNotEmpty)
                           const SizedBox(height: 16),
+                        _buildArchiveCard(context),
                         _buildActions(context),
                       ],
                     );
@@ -541,10 +553,10 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
               'You are editing this account. Press ✓ in the top bar to save '
               'or ✕ to discard the changes.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.muted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                color: palette.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],
@@ -579,10 +591,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 child: InputDecorator(
                   decoration: const InputDecoration(
                     labelText: 'Due date',
-                    prefixIcon: Icon(
-                      Icons.date_range_outlined,
-                      size: 19,
-                    ),
+                    prefixIcon: Icon(Icons.date_range_outlined, size: 19),
                   ),
                   child: Text(_formatDate(_editDueDate ?? customer.dueDate)),
                 ),
@@ -745,8 +754,9 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                       flex: 2,
                       child: TextField(
                         controller: entry.amountCtrl,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
                         decoration: const InputDecoration(
                           labelText: 'Amount',
                           prefixText: '₱ ',
@@ -1010,7 +1020,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     final details = pending == null
         ? 'A discount request is awaiting admin approval.'
         : 'Discount request: formatPeso(pending.amount) — '
-            '"${pending.reason}". Awaiting admin approval.';
+              '"${pending.reason}". Awaiting admin approval.';
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -1050,7 +1060,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           children: [
             Row(
               children: [
-                Icon(Icons.history_rounded, size: 17, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.history_rounded,
+                  size: 17,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1191,7 +1205,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             ),
             IconButton(
               tooltip: 'Delete payment',
-              icon: Icon(Icons.delete_outline_rounded, size: 18, color: palette.danger),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 18,
+                color: palette.danger,
+              ),
               onPressed: () => _deletePayment(payment),
             ),
           ],
@@ -1237,20 +1255,16 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     );
     if (newAmount == null || newAmount <= 0 || !mounted) return;
     try {
-      await widget.store.updatePayment(
-        customer.id,
-        payment.id,
-        newAmount,
-      );
+      await widget.store.updatePayment(customer.id, payment.id, newAmount);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Payment updated.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Payment updated.')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -1288,21 +1302,31 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     try {
       await widget.store.deletePayment(customer.id, payment.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Payment deleted.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Payment deleted.')));
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
   String _formatDateTime(DateTime date) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
     final minute = date.minute.toString().padLeft(2, '0');
@@ -1344,6 +1368,178 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildArchiveCard(BuildContext context) {
+    if (!widget.canManageArchive) return const SizedBox.shrink();
+    if (customer.accountStatus != AccountStatus.completed) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+
+    final restoreButton = OutlinedButton.icon(
+      onPressed: _confirmRestore,
+      icon: const Icon(Icons.restore_rounded, size: 18),
+      label: const Text('Restore to active accounts'),
+    );
+    final deleteButton = ElevatedButton.icon(
+      onPressed: _confirmDelete,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: theme.colorScheme.error,
+        foregroundColor: theme.colorScheme.onError,
+      ),
+      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+      label: const Text('Delete permanently'),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: SectionCard(
+        title: 'Archived account',
+        icon: Icons.inventory_2_outlined,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'This account is archived. It can be restored to the active '
+              'list, or deleted together with its payment history.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.muted,
+                fontSize: 12.5,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 14),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 460) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      restoreButton,
+                      const SizedBox(height: 10),
+                      deleteButton,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(flex: 3, child: restoreButton),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 2, child: deleteButton),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Asks for permission before an archived account is restored.
+  Future<void> _confirmRestore() async {
+    final name = customer.name;
+    final id = customer.id;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.restore_rounded,
+          color: Theme.of(context).colorScheme.primary,
+          size: 26,
+        ),
+        title: const Text('Restore to active accounts?'),
+        content: Text(
+          'Are you sure you want to restore $name '
+          '($id)? The account will become active again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await widget.store.restoreToActive(customer);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('$name restored to active accounts'),
+          backgroundColor: const Color(0xFF1565C0),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  /// Asks for permission before an archived account is deleted for good.
+  Future<void> _confirmDelete() async {
+    final name = customer.name;
+    final id = customer.id;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.warning_amber_rounded,
+          color: Theme.of(context).colorScheme.error,
+          size: 26,
+        ),
+        title: const Text('Delete permanently?'),
+        content: Text(
+          'Are you sure you want to delete $name '
+          '($id)? The record and its payment history will be '
+          'erased permanently. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = GoRouter.of(context);
+    final customerId = customer.id;
+    final customerName = customer.name;
+    try {
+      await widget.store.deleteCustomer(customerId);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('$customerName deleted permanently'),
+          backgroundColor: const Color(0xFFC62828),
+        ),
+      );
+      if (navigator.canPop()) {
+        navigator.pop();
+      } else {
+        navigator.go('/dashboard');
+      }
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   Widget _buildActions(BuildContext context) {
@@ -1388,7 +1584,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           )
         : null;
 
-    final primary = [?paymentButton, ?discountButton, ?pendingNotice, ?qrButton];
+    final primary = [
+      ?paymentButton,
+      ?discountButton,
+      ?pendingNotice,
+      ?qrButton,
+    ];
 
     if (primary.isEmpty) {
       return const SizedBox.shrink();
@@ -1564,8 +1765,8 @@ class _EditItemEntry {
   final TextEditingController amountCtrl;
 
   _EditItemEntry({String name = '', String amount = ''})
-      : nameCtrl = TextEditingController(text: name),
-        amountCtrl = TextEditingController(text: amount);
+    : nameCtrl = TextEditingController(text: name),
+      amountCtrl = TextEditingController(text: amount);
 
   void dispose() {
     nameCtrl.dispose();

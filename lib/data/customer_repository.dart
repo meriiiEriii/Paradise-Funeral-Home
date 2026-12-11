@@ -68,6 +68,10 @@ abstract class CustomerRepository {
 
   /// Writes a notification for a whole role (admin or staff) or for one
   /// specific account.
+  ///
+  /// [notificationId] makes the write repeatable: the same id always points
+  /// at the same document, so a notice that is announced twice never turns
+  /// into two entries.
   Future<void> createNotification({
     required AppNotificationType type,
     required String title,
@@ -75,7 +79,11 @@ abstract class CustomerRepository {
     required String customerId,
     String? audienceRole,
     String? recipientUid,
+    String? notificationId,
   });
+
+  /// Whether a notification document already exists.
+  Future<bool> notificationExists(String notificationId);
 
   Future<void> markNotificationRead(String notificationId);
 

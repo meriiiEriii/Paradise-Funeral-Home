@@ -265,13 +265,8 @@ class _CIPMSAppState extends State<CIPMSApp> {
             ),
             GoRoute(
               path: '/completed',
-              pageBuilder: (context, state) => _shellPage(
-                state,
-                CompletedArchiveScreen(
-                  store: store,
-                  canEdit: session.user?.isAdmin ?? false,
-                ),
-              ),
+              pageBuilder: (context, state) =>
+                  _shellPage(state, CompletedArchiveScreen(store: store)),
             ),
             GoRoute(
               path: '/settings',
@@ -322,6 +317,9 @@ class _CIPMSAppState extends State<CIPMSApp> {
             canRequestDiscount: session.user != null && !session.user!.isAdmin,
             canShareQr: session.user != null,
             isAdmin: session.user?.isAdmin ?? false,
+            // The real account decides, so the archive actions stay put
+            // while an administrator previews the staff view.
+            canManageArchive: session.accountUser?.isAdmin ?? false,
           ),
         ),
         GoRoute(
@@ -358,7 +356,7 @@ class _CIPMSAppState extends State<CIPMSApp> {
         GoRoute(
           path: '/notifications',
           builder: (context, state) {
-            final user = session.user;
+            final user = session.accountUser ?? session.user;
             if (user == null) return const SizedBox.shrink();
             return NotificationsScreen(store: store, user: user);
           },
@@ -511,6 +509,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _overdueTimer;
 
   AppUser get _user => widget.session.user ?? widget.user;
+
+  /// The real signed-in account. Notifications follow it, so an
+  /// administrator previewing the staff view still sees the notices they
+  /// received as an administrator.
+  AppUser get _accountUser => widget.session.accountUser ?? widget.user;
 
   @override
   void initState() {
@@ -799,8 +802,10 @@ class _HomeScreenState extends State<HomeScreen> {
           },
           icon: Badge(
             isLabelVisible:
-                widget.store.unreadNotificationCount(widget.user) > 0,
-            label: Text('${widget.store.unreadNotificationCount(widget.user)}'),
+                widget.store.unreadNotificationCount(_accountUser) > 0,
+            label: Text(
+              '${widget.store.unreadNotificationCount(_accountUser)}',
+            ),
             child: const Icon(Icons.notifications_none_rounded),
           ),
         ),

@@ -1160,10 +1160,14 @@ class FirestoreCustomerRepository implements CustomerRepository {
     required String customerId,
     String? audienceRole,
     String? recipientUid,
+    String? notificationId,
   }) {
     final user = _requireUser();
     return _run(() {
-      return _notifications.doc().set(
+      final reference = notificationId == null
+          ? _notifications.doc()
+          : _notifications.doc(notificationId);
+      return reference.set(
         _notificationData(
           user: user,
           type: type,
@@ -1175,6 +1179,16 @@ class FirestoreCustomerRepository implements CustomerRepository {
         ),
       );
     });
+  }
+
+  @override
+  Future<bool> notificationExists(String notificationId) async {
+    try {
+      final snapshot = await _notifications.doc(notificationId).get();
+      return snapshot.exists;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -1296,19 +1310,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
       if (user == null) return Stream.value(const <StaffRequest>[]);
       return Stream.fromFuture(_roleFor(user.uid)).asyncExpand((role) {
         if (role != 'admin') return Stream.value(const <StaffRequest>[]);
-        return _firestore
-            .collection(kUsersCollection)
-            .where('role', isEqualTo: 'staff')
-            .where('approvalStatus', isEqualTo: 'approved')
-            .snapshots()
-            .map((snapshot) {
-              final staff =
-                  snapshot.docs.map(_staffRequestFromDocument).toList()..sort(
-                    (a, b) =>
-                        a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-                  );
-              return staff;
-            });
+        return _staffQuery().snapshots().map(
+          (snapshot) => _staffFromSnapshots(snapshot.docs),
+        );
       });
     });
   }
@@ -1316,18 +1320,51 @@ class FirestoreCustomerRepository implements CustomerRepository {
   @override
   Future<List<StaffRequest>> fetchApprovedStaff() async {
     try {
-      final snapshot = await _firestore
-          .collection(kUsersCollection)
-          .where('role', isEqualTo: 'staff')
-          .where('approvalStatus', isEqualTo: 'approved')
-          .get();
-      final staff = snapshot.docs.map(_staffRequestFromDocument).toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-      return staff;
+      final snapshot = await _staffQuery().get();
+      return _staffFromSnapshots(snapshot.docs);
     } catch (error) {
       debugPrint('Fetching approved staff failed: $error');
       return const <StaffRequest>[];
     }
+  }
+
+  /// The staff accounts of the business.
+  ///
+  /// The whole staff collection is read and filtered in the app on purpose.
+  /// A query for a missing field does not match documents that lack it, so
+  /// filtering on the database would silently drop accounts that were
+  /// created before the `approvalStatus` field existed.
+  Query<Map<String, dynamic>> _staffQuery() {
+    return _firestore
+        .collection(kUsersCollection)
+        .where('role', isEqualTo: 'staff');
+  }
+
+  /// Whether a staff account may sign in.
+  ///
+  /// Older accounts were created without an `approvalStatus` field, and the
+  /// security rules treat a missing field the same way as an approved one.
+  /// Those accounts are therefore part of the roster, while accounts that
+  /// are still pending or rejected stay out of it.
+  bool _isApprovedStaff(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final status = doc.data()?['approvalStatus'];
+    return status == null || status == 'approved';
+  }
+
+  List<StaffRequest> _staffFromSnapshots(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final staff = <StaffRequest>[];
+    final seen = <String>{};
+    for (final doc in docs) {
+      if (!_isApprovedStaff(doc)) continue;
+      final staffRequest = _staffRequestFromDocument(doc);
+      if (staffRequest.uid.isEmpty) continue;
+      if (!seen.add(staffRequest.uid)) continue;
+      staff.add(staffRequest);
+    }
+    staff.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return staff;
   }
 
   @override

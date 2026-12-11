@@ -16,7 +16,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff'
         && (
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
-          || !('approvalStatus' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == null
         );
     }
 
@@ -77,17 +77,11 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Approved staff accounts are readable by any signed-in session so
-      // overdue alerts can be delivered to every staff member.
+      // A session reads its own account, and the admins read every account
+      // so the staff roster can be listed. Accounts that are still pending
+      // or rejected stay private to the admins.
       allow read: if isSignedIn()
-        && (
-          request.auth.uid == userId
-          || isAdmin()
-          || (
-            resource.data.role == 'staff'
-            && resource.data.approvalStatus == 'approved'
-          )
-        );
+        && (request.auth.uid == userId || isAdmin());
 
       allow create: if isSignedIn()
         && request.auth.uid == userId
@@ -366,10 +360,12 @@ service cloud.firestore {
     match /notifications/{notificationId} {
       // A notification addressed to one recipient is readable by that
       // recipient regardless of role; audience copies follow the roles.
+      // Administrators may read every notice so a repeated announcement
+      // can be recognised instead of piling up.
       allow read: if isSignedIn()
         && (
-          resource.data.recipientUid == request.auth.uid
-          || (resource.data.audienceRole == 'admin' && isAdmin())
+          isAdmin()
+          || resource.data.recipientUid == request.auth.uid
           || (resource.data.audienceRole == 'staff' && isStaff())
         );
 
