@@ -301,7 +301,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           ],
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: CustomerStatusBadge(customer: customer),
+            child: CustomerStatusBadge(
+              customer: customer,
+              awaitingApproval: widget.store.pendingApprovalCustomerIds
+                  .contains(customer.id),
+            ),
           ),
         ],
       ),
@@ -437,7 +441,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              CustomerStatusBadge(customer: customer, onGradient: true),
+              CustomerStatusBadge(
+                customer: customer,
+                onGradient: true,
+                awaitingApproval: widget.store.pendingApprovalCustomerIds
+                    .contains(customer.id),
+              ),
             ],
           ),
           const SizedBox(height: 18),

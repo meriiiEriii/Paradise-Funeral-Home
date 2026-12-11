@@ -282,7 +282,11 @@ class _DelayedAccountDetailScreenState
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: CustomerStatusBadge(customer: customer),
+            child: CustomerStatusBadge(
+              customer: customer,
+              awaitingApproval: widget.store.pendingApprovalCustomerIds
+                  .contains(customer.id),
+            ),
           ),
         ],
       ),

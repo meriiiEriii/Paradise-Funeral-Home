@@ -66,7 +66,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
           addressMatch ||
           dateMatch;
       if (!textMatch) return false;
-      if (_statusFilter != 'all' && c.customerStatus.name != _statusFilter) {
+      if (_statusFilter != 'all' &&
+          widget.store.statusFor(c).name != _statusFilter) {
         return false;
       }
       return true;
@@ -97,9 +98,12 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
           result = a.remainingBalance.compareTo(b.remainingBalance);
           break;
         case 8:
-          result = a.customerStatus.index.compareTo(b.customerStatus.index);
+          result = widget.store
+              .statusFor(a)
+              .index
+              .compareTo(widget.store.statusFor(b).index);
           break;
-        case 10:
+        case 9:
           result = a.dueDate.compareTo(b.dueDate);
           break;
         default:
@@ -352,7 +356,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                                     ('partial', 'Partial Paid'),
                                     ('delayed', 'Delayed'),
                                     ('pendingApproval', 'Pending approval'),
-                                    ('paid', 'Paid'),
+                                    ('paid', 'Fully Paid'),
                                   ])
                                     DropdownMenuItem(
                                       value: entry.$1,
@@ -396,7 +400,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                     sortAscending: _sortAscending,
                     onSort: _onSort,
                     onRowTap: _openProfile,
-                    showPendingApproval: true,
+                    pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
                   ),
                 ),
               ),

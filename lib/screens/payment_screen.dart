@@ -288,7 +288,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ],
                 ),
               ),
-              CustomerStatusBadge(customer: c, onGradient: true),
+              CustomerStatusBadge(
+                customer: c,
+                onGradient: true,
+                awaitingApproval: _store.pendingApprovalCustomerIds.contains(
+                  c.id,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),

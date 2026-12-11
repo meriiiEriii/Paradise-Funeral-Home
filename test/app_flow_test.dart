@@ -158,7 +158,7 @@ void main() {
       expect(store.generateCustomerId(), 'CUS-0003');
     });
 
-    test('final payment moves the account to Paid, then admin archives it', () {
+    test('final payment by the admin archives the account right away', () {
       final store = CustomerStore();
       store.addCustomer(_customer(id: 'CUS-0001'));
 
@@ -169,19 +169,12 @@ void main() {
       expect(partial.lastPaymentDate, isNotNull);
 
       store.recordPayment('CUS-0001', 600);
-      final paid = store.getCustomerById('CUS-0001')!;
-      expect(paid.accountStatus, AccountStatus.paid);
-      expect(paid.remainingBalance, 0);
-      // Paid accounts leave the dashboard's active list.
+      final settled = store.getCustomerById('CUS-0001')!;
+      expect(settled.accountStatus, AccountStatus.completed);
+      expect(settled.remainingBalance, 0);
+      // Archived accounts leave the dashboard and the paid queue.
       expect(store.activeCustomers, isEmpty);
-      expect(store.paidCustomers.length, 1);
-
-      // The admin approves the account into the archive.
-      store.markAsCompleted(paid);
-      expect(
-        store.getCustomerById('CUS-0001')!.accountStatus,
-        AccountStatus.completed,
-      );
+      expect(store.paidCustomers, isEmpty);
       expect(store.completedCustomers.length, 1);
     });
 
@@ -346,17 +339,30 @@ void main() {
         isTrue,
       );
 
-      // Admin approves — the payment is applied.
+      // Admin approves - the payment is applied.
       await store.approvePaymentRequest(store.pendingPaymentRequests.first.id);
       expect(store.getCustomerById('CUS-0001')!.amountPaid, 500);
       expect(store.pendingPaymentRequests.length, 0);
 
-      // A full payment request settles the account into the Paid tab.
+      // A full payment request marks the account as pending approval for
+      // both roles and places it in the paid queue.
       await store.requestPayment('CUS-0001', 500);
       expect(store.pendingPaymentRequests.first.kind, 'full');
+      expect(
+        store.statusFor(store.getCustomerById('CUS-0001')!),
+        CustomerStatus.pendingApproval,
+      );
+      expect(store.paidCustomers.length, 1);
+
+      // The admin's approval settles and archives the account.
       await store.approvePaymentRequest(store.pendingPaymentRequests.first.id);
       expect(store.getCustomerById('CUS-0001')!.remainingBalance, 0);
-      expect(store.paidCustomers.length, 1);
+      expect(
+        store.getCustomerById('CUS-0001')!.accountStatus,
+        AccountStatus.completed,
+      );
+      expect(store.paidCustomers, isEmpty);
+      expect(store.completedCustomers.length, 1);
     });
 
     test('notifications can be marked read per user', () async {
@@ -671,7 +677,8 @@ void main() {
 
       final maria = store.getCustomerById('CUS-0001')!;
       expect(maria.amountPaid, 2000);
-      expect(maria.accountStatus, AccountStatus.paid);
+      // An admin-recorded full payment archives the account right away.
+      expect(maria.accountStatus, AccountStatus.completed);
       expect(find.textContaining('Payment of'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -1003,13 +1010,20 @@ void main() {
       tester,
     ) async {
       final store = _seedStore();
-      // Maria (2000 total, 500 paid) settles the rest.
-      await store.recordPayment('CUS-0001', 1500);
+      // Maria is fully paid and waiting for the archive approval.
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9010',
+          name: 'Maria Santos',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.paid,
+        ),
+      );
       expect(store.paidCustomers.length, 1);
-      expect(store.activeCustomers.length, 1);
 
       await _pumpApp(tester, store, initialLocation: '/paid');
-      expect(find.text('Paid Accounts'), findsWidgets);
+      expect(find.text('Fully Paid (Pending approvals)'), findsWidgets);
       expect(find.text('Maria Santos'), findsOneWidget);
 
       // Open the review page: details, history, and the approve action.
@@ -1017,7 +1031,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Account details'), findsOneWidget);
       expect(find.text('Payment history'), findsOneWidget);
-      expect(find.text('Balance after'), findsWidgets);
       expect(find.textContaining('Approve & move'), findsOneWidget);
 
       await tester.tap(find.textContaining('Approve & move'));
@@ -1026,10 +1039,80 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        store.getCustomerById('CUS-0001')!.accountStatus,
+        store.getCustomerById('CUS-9010')!.accountStatus,
         AccountStatus.completed,
       );
       expect(store.paidCustomers, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a staff full payment request is approved from the paid tab', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      // Staff submits the settling payment for Jose (2000 total, 0 paid).
+      await store.requestPayment('CUS-0002', 2000);
+      expect(store.paidCustomers.map((c) => c.id), contains('CUS-0002'));
+
+      await _pumpApp(tester, store, initialLocation: '/paid');
+      expect(find.text('Jose Dela Cruz'), findsOneWidget);
+
+      // Open the review page: the pending request sits inside with its
+      // approve action.
+      await tester.tap(find.text('Jose Dela Cruz'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Pending payment'), findsOneWidget);
+      expect(find.text('Approve payment'), findsOneWidget);
+
+      await tester.tap(find.text('Approve payment'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Approve').last);
+      await tester.pumpAndSettle();
+
+      expect(store.getCustomerById('CUS-0002')!.amountPaid, 2000);
+      expect(
+        store.getCustomerById('CUS-0002')!.accountStatus,
+        AccountStatus.completed,
+      );
+      expect(store.paidCustomers, isEmpty);
+      expect(store.completedCustomers.map((c) => c.id), contains('CUS-0002'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('partial payments lists only partial requests', (tester) async {
+      final store = _seedStore();
+      // Jose (2000 total, 0 paid): a partial and a settling request.
+      await store.requestPayment('CUS-0002', 500);
+      await store.requestPayment('CUS-0002', 2000);
+
+      await _pumpApp(tester, store, initialLocation: '/payments');
+      expect(find.text('Partial Payments'), findsWidgets);
+      // The settling request is not listed here.
+      expect(find.text('Jose Dela Cruz'), findsOneWidget);
+    });
+
+    testWidgets('a partial payment is approved from its detail page', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      await store.requestPayment('CUS-0001', 300);
+
+      await _pumpApp(tester, store, initialLocation: '/payments');
+      await tester.tap(find.text('Maria Santos'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Partial Payment Review'), findsOneWidget);
+      expect(find.text('Approve partial payment'), findsOneWidget);
+
+      await tester.tap(find.text('Approve partial payment'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Approve').last);
+      await tester.pumpAndSettle();
+
+      final maria = store.getCustomerById('CUS-0001')!;
+      expect(maria.amountPaid, 800);
+      expect(maria.accountStatus, AccountStatus.active);
+      expect(store.pendingPaymentRequests, isEmpty);
       expect(tester.takeException(), isNull);
     });
 
@@ -1841,13 +1924,12 @@ void main() {
       // The stat cards carry the new names.
       expect(find.text('PENDING APPROVAL'), findsOneWidget);
       expect(find.text('DELAYED'), findsOneWidget);
-      expect(find.text('FULLY PAID'), findsNothing);
       // The status column shows how the account is paid.
       expect(find.text('Partial Paid'), findsOneWidget);
       expect(find.text('Delayed'), findsOneWidget);
-      // On the dashboard a settled account is simply paid.
-      expect(find.text('Paid'), findsOneWidget);
-      expect(find.text('Pending approval'), findsNothing);
+      // The seeded settled account is fully paid.
+      expect(find.text('Fully Paid'), findsOneWidget);
+      expect(find.text('Paid'), findsNothing);
     });
 
     testWidgets('all customers marks a settled account as pending approval', (
@@ -1870,26 +1952,18 @@ void main() {
       expect(find.text('Unpaid'), findsNothing);
     });
 
-    testWidgets('the dashboard calls the same account paid', (tester) async {
+    testWidgets('the dashboard marks a staff-collected payment as pending '
+        'approval', (tester) async {
       final store = _seedStore();
-      store.addCustomer(
-        _customer(
-          id: 'CUS-9020',
-          name: 'Pending Ana',
-          cost: 1000,
-          paid: 1000,
-          status: AccountStatus.paid,
-        ),
-      );
+      // Staff submits the settling payment for Jose (2000 total, 0 paid).
+      await store.requestPayment('CUS-0002', 2000);
       await _pumpApp(tester, store);
 
-      expect(find.text('Pending approval'), findsNothing);
-      // Both settled accounts (the seeded one and the awaiting-approval
-      // one) are simply called paid on the dashboard.
-      expect(find.text('Paid'), findsNWidgets(2));
+      expect(find.text('Pending approval'), findsOneWidget);
+      expect(find.text('Delayed'), findsNothing);
     });
 
-    testWidgets('the dashboard lists approved accounts too', (tester) async {
+    testWidgets('approved accounts leave the dashboard', (tester) async {
       final store = _seedStore();
       store.addCustomer(
         _customer(
@@ -1900,15 +1974,32 @@ void main() {
           status: AccountStatus.completed,
         ),
       );
-      await _pumpApp(tester, store);
 
-      expect(find.text('Approved Ana'), findsOneWidget);
-      // Approved accounts are listed and simply called paid, like the
-      // settled seed account.
-      expect(find.text('Paid'), findsNWidgets(2));
+      await _pumpApp(tester, store);
+      expect(find.text('Approved Ana'), findsNothing);
     });
 
-    testWidgets('the status badge does not stretch towards the remarks', (
+    testWidgets('approved accounts show as fully paid in all customers', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9021',
+          name: 'Approved Ana',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.completed,
+        ),
+      );
+
+      await _pumpApp(tester, store, initialLocation: '/search');
+      expect(find.text('Approved Ana'), findsOneWidget);
+      // The approved account and the settled seed account are fully paid.
+      expect(find.text('Fully Paid'), findsNWidgets(2));
+    });
+
+    testWidgets('the status badge hugs its text inside its column', (
       tester,
     ) async {
       final store = _seedStore();
@@ -1917,10 +2008,11 @@ void main() {
       final badgeText = find.text('Partial Paid');
       expect(badgeText, findsOneWidget);
       final badgeRect = tester.getRect(badgeText);
-      final remarksRect = tester.getRect(find.text('—').first);
+      final dueDateRect = tester.getRect(find.text('DUE DATE').first);
 
-      // The pill ends well before the remarks column begins.
-      expect(remarksRect.left - badgeRect.right, greaterThanOrEqualTo(8));
+      // The remarks column is gone; the badge ends before the due date
+      // column begins.
+      expect(dueDateRect.left - badgeRect.right, greaterThanOrEqualTo(8));
     });
 
     testWidgets('the all customers status filter narrows the list', (

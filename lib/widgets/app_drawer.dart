@@ -80,7 +80,7 @@ class AppDrawer extends StatelessWidget {
                     _drawerItem(
                       context,
                       Icons.payments_rounded,
-                      'Payments',
+                      'Partial Payments',
                       'payments',
                     ),
                   _drawerItem(
@@ -92,8 +92,11 @@ class AppDrawer extends StatelessWidget {
                   _drawerItem(
                     context,
                     Icons.task_alt_outlined,
-                    'Paid',
+                    user.isAdmin ? 'Fully Paid' : 'Paid',
                     'paid',
+                    note: user.isAdmin
+                        ? 'Pending approvals'
+                        : 'Pending admin approvals',
                   ),
                   _drawerItem(
                     context,
@@ -294,6 +297,7 @@ class AppDrawer extends StatelessWidget {
     String title,
     String route, {
     bool danger = false,
+    String? note,
   }) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -341,16 +345,41 @@ class AppDrawer extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      fontSize: 13.5,
-                    ),
-                  ),
+                  child: note == null
+                      ? Text(
+                          title,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontSize: 13.5,
+                          ),
+                        )
+                      : Text.rich(
+                          TextSpan(
+                            text: '$title ',
+                            children: [
+                              TextSpan(
+                                text: '($note)',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: foreground.withValues(alpha: 0.72),
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontSize: 13.5,
+                          ),
+                        ),
                 ),
                 if (isSelected)
                   Container(

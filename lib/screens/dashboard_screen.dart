@@ -91,22 +91,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   List<Customer> get _filteredCustomers {
     var customers = widget.store.searchAllCustomers(_searchQuery).where((c) {
-      // The dashboard lists every account, including the ones the admin has
-      // already approved; the status filter narrows it by how the account
-      // is paid.
+      // The dashboard lists every account that is not archived yet; the
+      // status filter narrows it by how the account is paid.
+      if (c.accountStatus == AccountStatus.completed) return false;
       switch (_statusFilter) {
         case 'unpaid':
-          if (c.customerStatus != CustomerStatus.unpaid) return false;
+          if (widget.store.statusFor(c) != CustomerStatus.unpaid) return false;
           break;
         case 'partial':
-          if (c.customerStatus != CustomerStatus.partial) return false;
+          if (widget.store.statusFor(c) != CustomerStatus.partial) {
+            return false;
+          }
           break;
         case 'delayed':
-          if (c.customerStatus != CustomerStatus.delayed) return false;
+          if (widget.store.statusFor(c) != CustomerStatus.delayed) {
+            return false;
+          }
           break;
-        case 'paid':
-          if (c.customerStatus != CustomerStatus.paid &&
-              c.customerStatus != CustomerStatus.pendingApproval) {
+        case 'pending':
+          if (widget.store.statusFor(c) != CustomerStatus.pendingApproval) {
             return false;
           }
           break;
@@ -153,9 +156,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           result = a.remainingBalance.compareTo(b.remainingBalance);
           break;
         case 8:
-          result = a.customerStatus.index.compareTo(b.customerStatus.index);
+          result = widget.store
+              .statusFor(a)
+              .index
+              .compareTo(widget.store.statusFor(b).index);
           break;
-        case 10:
+        case 9:
           result = a.dueDate.compareTo(b.dueDate);
           break;
         default:
@@ -550,7 +556,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ('unpaid', 'Unpaid'),
             ('partial', 'Partial Paid'),
             ('delayed', 'Delayed'),
-            ('paid', 'Paid'),
+            ('pending', 'Pending approval'),
           ],
           onChanged: (value) => setState(() => _statusFilter = value),
         ),
@@ -615,8 +621,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return 'Partial Paid';
       case 'delayed':
         return 'Delayed';
-      case 'paid':
-        return 'Paid';
+      case 'pending':
+        return 'Pending approval';
       default:
         return 'All accounts';
     }
@@ -857,6 +863,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 sortAscending: _sortAscending,
                 onSort: _onSort,
                 onRowTap: _openProfile,
+                pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
               ),
             ),
           ),

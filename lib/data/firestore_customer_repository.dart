@@ -260,22 +260,6 @@ class FirestoreCustomerRepository implements CustomerRepository {
             },
           ),
         );
-        if (completed) {
-          final customerName = data['name'] as String? ?? customerId;
-          transaction.set(
-            _notifications.doc(),
-            _notificationData(
-              user: user,
-              type: AppNotificationType.paymentCompleted,
-              title: 'Account fully paid',
-              message:
-                  '$customerName ($customerId) is now fully paid and is '
-                  'awaiting approval for the archive.',
-              customerId: customerId,
-              audienceRole: 'admin',
-            ),
-          );
-        }
       });
     });
   }
@@ -458,8 +442,9 @@ class FirestoreCustomerRepository implements CustomerRepository {
           'amountPaidCentavos': currentPaid + amountCentavos,
           'lastPaymentDate': FieldValue.serverTimestamp(),
           'lastPaymentId': paymentRef.id,
+          // An approved payment that settles the account archives it.
           'accountStatus': completed
-              ? 'paid'
+              ? 'completed'
               : (data['accountStatus'] as String? ?? 'active'),
           'updatedAt': FieldValue.serverTimestamp(),
           'updatedBy': user.uid,
@@ -594,9 +579,12 @@ class FirestoreCustomerRepository implements CustomerRepository {
     transaction.update(customerRef, {
       'amountPaidCentavos': totalPaid,
       'lastPaymentDate': FieldValue.serverTimestamp(),
+      // A settled account is fully paid and archived right away.
       'accountStatus': fullyPaid
-          ? (currentStatus == 'completed' ? 'completed' : 'paid')
-          : (currentStatus == 'paid' ? 'active' : currentStatus),
+          ? 'completed'
+          : (currentStatus == 'paid' || currentStatus == 'completed'
+                ? 'active'
+                : currentStatus),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

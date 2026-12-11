@@ -6,6 +6,7 @@ import '../auth/app_user.dart';
 import '../data/customer_store.dart';
 import '../models/customer.dart';
 import '../models/payment_entry.dart';
+import '../models/payment_request.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/page_header.dart';
@@ -61,9 +62,11 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const PageHeader(
+              PageHeader(
                 icon: Icons.task_alt_outlined,
-                title: 'Paid Accounts',
+                title: widget.user.isAdmin
+                    ? 'Fully Paid (Pending approvals)'
+                    : 'Paid (Pending admin approvals)',
               ),
               const SizedBox(height: 20),
               if (paid.isEmpty)
@@ -234,8 +237,16 @@ class PaidAccountDetailScreen extends StatefulWidget {
 
 class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
   bool _approving = false;
+  String? _busyRequestId;
 
   Customer? get _customer => widget.store.getCustomerById(widget.customerId);
+
+  /// The customer's payment requests that are still waiting for approval.
+  List<PaymentRequest> get _pendingRequests => widget
+      .store
+      .pendingPaymentRequests
+      .where((request) => request.customerId == widget.customerId)
+      .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -250,6 +261,7 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
         ),
       );
     }
+    final pendingRequests = _pendingRequests;
 
     return Scaffold(
       appBar: AppBar(
@@ -257,7 +269,10 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: CustomerStatusBadge(customer: customer),
+            child: CustomerStatusBadge(
+              customer: customer,
+              awaitingApproval: pendingRequests.isNotEmpty,
+            ),
           ),
         ],
       ),
@@ -271,10 +286,16 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
               children: [
                 _buildSummary(context, customer),
                 const SizedBox(height: 16),
+                if (widget.user.isAdmin && pendingRequests.isNotEmpty) ...[
+                  for (final request in pendingRequests) ...[
+                    _buildPendingRequest(context, request),
+                    const SizedBox(height: 12),
+                  ],
+                ],
                 _buildInfo(context, customer),
                 const SizedBox(height: 16),
                 _buildPaymentHistory(context, customer),
-                if (widget.user.isAdmin) ...[
+                if (widget.user.isAdmin && pendingRequests.isEmpty) ...[
                   const SizedBox(height: 20),
                   _buildApproveAction(context, customer),
                 ],
@@ -284,6 +305,202 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
         ),
       ),
     );
+  }
+
+  /// A staff-collected payment that is still waiting for approval.
+  Widget _buildPendingRequest(BuildContext context, PaymentRequest request) {
+    final theme = Theme.of(context);
+    final palette = AppPalette.of(context);
+    final busy = _busyRequestId == request.id;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: palette.warning.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(
+                    Icons.payments_rounded,
+                    size: 19,
+                    color: palette.warning,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Pending payment - ${formatPeso(request.amount)}',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        [
+                          'Requested by ${request.requestedByEmail.isEmpty ? 'staff' : request.requestedByEmail}',
+                          _formatDateTime(request.requestedAt),
+                        ].join(' · '),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: palette.muted,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (request.note.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                request.note,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.muted,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => _rejectRequest(request),
+                  icon: const Icon(Icons.close_rounded, size: 17),
+                  label: const Text('Reject'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: palette.danger,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton.icon(
+                  onPressed: busy ? null : () => _approveRequest(request),
+                  icon: busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check_rounded, size: 17),
+                  label: const Text('Approve payment'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _approveRequest(PaymentRequest request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.payments_rounded,
+          color: Theme.of(context).colorScheme.primary,
+          size: 26,
+        ),
+        title: const Text('Approve payment'),
+        content: Text(
+          'Record the ${request.kind == 'full' ? 'full' : 'partial'} payment '
+          'of ${formatPeso(request.amount)} for ${request.customerName} '
+          '(${request.customerId})? The account moves to Completed / Archive '
+          'if this settles it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Approve'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _busyRequestId = request.id);
+    try {
+      await widget.store.approvePaymentRequest(request.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Payment approved.')));
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/paid');
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busyRequestId = null);
+    }
+  }
+
+  Future<void> _rejectRequest(PaymentRequest request) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.cancel_outlined,
+          color: Theme.of(context).colorScheme.error,
+          size: 26,
+        ),
+        title: const Text('Reject payment'),
+        content: Text(
+          'Reject the ${request.kind == 'full' ? 'full' : 'partial'} payment '
+          'of ${formatPeso(request.amount)} for ${request.customerName}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    setState(() => _busyRequestId = request.id);
+    try {
+      await widget.store.rejectPaymentRequest(request.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Payment request rejected.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _busyRequestId = null);
+    }
   }
 
   Widget _buildSummary(BuildContext context, Customer customer) {
@@ -349,7 +566,11 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
-                  'Fully paid — verify the details below before approving.',
+                  _pendingRequests.isNotEmpty
+                      ? 'A staff-collected payment is waiting for your '
+                            'approval below.'
+                      : 'Fully paid — verify the details below before '
+                            'approving.',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.9),
                     fontSize: 12,

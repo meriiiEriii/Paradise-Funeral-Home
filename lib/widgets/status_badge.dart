@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 /// The status pill shown for an account.
 ///
 /// The wording follows the money of the account: unpaid, partly paid,
-/// delayed, paid - or still waiting for the admin to approve it.
+/// delayed, fully paid - or still waiting for the admin to approve it.
 ///
 /// The pill hugs its text instead of filling the space it is given, so a
 /// short label never draws a long empty rectangle across the column.
@@ -16,15 +16,15 @@ class CustomerStatusBadge extends StatelessWidget {
   /// Whether the pill sits on the coloured hero background.
   final bool onGradient;
 
-  /// Whether a settled account that still waits for approval is called
-  /// "Pending approval" or plain "Paid".
-  final bool showPendingApproval;
+  /// Whether a payment that would settle the account is still waiting for
+  /// the admin's approval.
+  final bool awaitingApproval;
 
   const CustomerStatusBadge({
     super.key,
     required this.customer,
     this.onGradient = false,
-    this.showPendingApproval = true,
+    this.awaitingApproval = false,
   });
 
   @override
@@ -66,11 +66,11 @@ class CustomerStatusBadge extends StatelessWidget {
   }
 
   _BadgeConfig _configFor(AppPalette palette) {
-    final status = customer.customerStatus;
-    if (status == CustomerStatus.pendingApproval && !showPendingApproval) {
-      return _BadgeConfig(label: 'Paid', color: palette.success);
+    if (awaitingApproval ||
+        customer.customerStatus == CustomerStatus.pendingApproval) {
+      return _BadgeConfig(label: 'Pending approval', color: palette.warning);
     }
-    switch (status) {
+    switch (customer.customerStatus) {
       case CustomerStatus.unpaid:
         return _BadgeConfig(label: 'Unpaid', color: palette.muted);
       case CustomerStatus.partial:
@@ -80,7 +80,7 @@ class CustomerStatusBadge extends StatelessWidget {
       case CustomerStatus.pendingApproval:
         return _BadgeConfig(label: 'Pending approval', color: palette.warning);
       case CustomerStatus.paid:
-        return _BadgeConfig(label: 'Paid', color: palette.success);
+        return _BadgeConfig(label: 'Fully Paid', color: palette.success);
     }
   }
 }

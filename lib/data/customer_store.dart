@@ -66,9 +66,43 @@ class CustomerStore extends ChangeNotifier {
         ..sort(_newestFirst);
 
   /// Fully paid accounts awaiting admin approval for the archive.
+  ///
+  /// This also covers accounts whose requested payment would settle them:
+  /// the staff member has collected the money, and the admin still has to
+  /// approve it before the account is archived.
   List<Customer> get paidCustomers =>
-      _customers.where((c) => c.accountStatus == AccountStatus.paid).toList()
+      _customers
+          .where((c) => statusFor(c) == CustomerStatus.pendingApproval)
+          .toList()
         ..sort(_newestFirst);
+
+  /// The total amount of a customer's payment requests that are still
+  /// waiting for the admin's approval.
+  double pendingPaymentTotal(String customerId) {
+    return _paymentRequests
+        .where(
+          (request) => request.isPending && request.customerId == customerId,
+        )
+        .fold(0.0, (sum, request) => sum + request.amount);
+  }
+
+  /// The status wording of a customer, taking pending payment requests into
+  /// account: an account whose applied and requested payments together
+  /// settle it is pending approval.
+  CustomerStatus statusFor(Customer customer) {
+    if (customer.remainingBalance > 0 &&
+        customer.amountPaid + pendingPaymentTotal(customer.id) >=
+            customer.totalDue) {
+      return CustomerStatus.pendingApproval;
+    }
+    return customer.customerStatus;
+  }
+
+  /// The accounts whose status wording is pending approval.
+  Set<String> get pendingApprovalCustomerIds => {
+    for (final customer in _customers)
+      if (statusFor(customer) == CustomerStatus.pendingApproval) customer.id,
+  };
 
   int get paidCustomerCount => paidCustomers.length;
 
@@ -491,26 +525,11 @@ class CustomerStore extends ChangeNotifier {
         ),
       );
       _localPayments[customerId] = payments;
+      // A payment recorded by the administration settles the account for
+      // good: it is fully paid and moves straight to the archive.
       _customers[index] = updated.remainingBalance <= 0
-          ? updated.copyWith(accountStatus: AccountStatus.paid)
+          ? updated.copyWith(accountStatus: AccountStatus.completed)
           : updated;
-      if (updated.remainingBalance <= 0) {
-        _notifications.insert(
-          0,
-          AppNotification(
-            id: _nextNotificationId(),
-            type: AppNotificationType.paymentCompleted,
-            title: 'Account fully paid',
-            message:
-                '${customer.name} ($customerId) is now fully paid and is '
-                'awaiting your approval for the archive.',
-            audienceRole: 'admin',
-            customerId: customerId,
-            createdAt: DateTime.now(),
-            createdByUid: 'local-user',
-          ),
-        );
-      }
       applyBusinessRules();
       notifyListeners();
     }
@@ -1044,13 +1063,11 @@ class CustomerStore extends ChangeNotifier {
         .fold(0.0, (sum, p) => sum + p.amount);
     final updated = customer.copyWith(amountPaid: totalPaid);
     _customers[index] = updated.remainingBalance <= 0
-        ? updated.copyWith(
-            accountStatus: customer.accountStatus == AccountStatus.completed
-                ? AccountStatus.completed
-                : AccountStatus.paid,
-          )
+        ? updated.copyWith(accountStatus: AccountStatus.completed)
         : updated.copyWith(
-            accountStatus: customer.accountStatus == AccountStatus.paid
+            accountStatus:
+                customer.accountStatus == AccountStatus.paid ||
+                    customer.accountStatus == AccountStatus.completed
                 ? AccountStatus.active
                 : customer.accountStatus,
           );

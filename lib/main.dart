@@ -30,6 +30,7 @@ import 'screens/notifications_screen.dart';
 import 'screens/paid_accounts_screen.dart';
 import 'screens/payment_screen.dart';
 import 'screens/payments_screen.dart';
+import 'screens/payment_request_detail_screen.dart';
 import 'screens/search_customer_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/staff_requests_screen.dart';
@@ -292,6 +293,23 @@ class _CIPMSAppState extends State<CIPMSApp> {
               path: '/payments',
               pageBuilder: (context, state) =>
                   _shellPage(state, PaymentsScreen(store: store)),
+            ),
+            GoRoute(
+              path: '/payments/:requestId',
+              pageBuilder: (context, state) {
+                final user = session.user;
+                if (user == null) {
+                  return _shellPage(state, const SizedBox.shrink());
+                }
+                return _shellPage(
+                  state,
+                  PaymentRequestDetailScreen(
+                    store: store,
+                    user: user,
+                    requestId: state.pathParameters['requestId'] ?? '',
+                  ),
+                );
+              },
             ),
             GoRoute(
               path: '/paid',
@@ -671,13 +689,15 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'drafts':
         return 'Drafts';
       case 'paid':
-        return 'Paid Accounts';
+        return _user.isAdmin
+            ? 'Fully Paid (Pending approvals)'
+            : 'Paid (Pending admin approvals)';
       case 'completed':
         return 'Completed / Archive';
       case 'approvals':
         return 'Discount Approvals';
       case 'payments':
-        return 'Payments';
+        return 'Partial Payments';
       case 'staff-requests':
         return 'Staff';
       case 'settings':

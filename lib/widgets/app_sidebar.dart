@@ -87,7 +87,7 @@ class AppSidebar extends StatelessWidget {
                         _navItem(
                           context,
                           Icons.payments_rounded,
-                          'Payments',
+                          'Partial Payments',
                           'payments',
                         ),
                       _navItem(
@@ -99,8 +99,11 @@ class AppSidebar extends StatelessWidget {
                       _navItem(
                         context,
                         Icons.task_alt_outlined,
-                        'Paid',
+                        user.isAdmin ? 'Fully Paid' : 'Paid',
                         'paid',
+                        note: user.isAdmin
+                            ? 'Pending approvals'
+                            : 'Pending admin approvals',
                       ),
                       _navItem(
                         context,
@@ -127,10 +130,7 @@ class AppSidebar extends StatelessWidget {
                   ),
                 ),
               ),
-              Divider(
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.08),
-              ),
+              Divider(height: 1, color: Colors.white.withValues(alpha: 0.08)),
               _buildFooter(context),
             ],
           ),
@@ -264,6 +264,7 @@ class AppSidebar extends StatelessWidget {
     String title,
     String route, {
     bool danger = false,
+    String? note,
   }) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
@@ -291,9 +292,7 @@ class AppSidebar extends StatelessWidget {
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
               border: isSelected
-                  ? Border.all(
-                      color: palette.navActive.withValues(alpha: 0.45),
-                    )
+                  ? Border.all(color: palette.navActive.withValues(alpha: 0.45))
                   : Border.all(color: Colors.transparent),
             ),
             child: Row(
@@ -309,16 +308,41 @@ class AppSidebar extends StatelessWidget {
                 ),
                 const SizedBox(width: 11),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      fontSize: 13,
-                    ),
-                  ),
+                  child: note == null
+                      ? Text(
+                          title,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        )
+                      : Text.rich(
+                          TextSpan(
+                            text: '$title ',
+                            children: [
+                              TextSpan(
+                                text: '($note)',
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: foreground.withValues(alpha: 0.72),
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: foreground,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
                 ),
                 if (isSelected)
                   Container(
@@ -443,9 +467,7 @@ class AppSidebar extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    isDark
-                        ? Icons.dark_mode_rounded
-                        : Icons.light_mode_rounded,
+                    isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                     size: 17,
                     color: palette.navActive,
                   ),
