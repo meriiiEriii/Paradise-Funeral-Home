@@ -1889,6 +1889,25 @@ void main() {
       expect(find.text('Paid'), findsNWidgets(2));
     });
 
+    testWidgets('the dashboard lists approved accounts too', (tester) async {
+      final store = _seedStore();
+      store.addCustomer(
+        _customer(
+          id: 'CUS-9021',
+          name: 'Approved Ana',
+          cost: 1000,
+          paid: 1000,
+          status: AccountStatus.completed,
+        ),
+      );
+      await _pumpApp(tester, store);
+
+      expect(find.text('Approved Ana'), findsOneWidget);
+      // Approved accounts are listed and simply called paid, like the
+      // settled seed account.
+      expect(find.text('Paid'), findsNWidgets(2));
+    });
+
     testWidgets('the status badge does not stretch towards the remarks', (
       tester,
     ) async {

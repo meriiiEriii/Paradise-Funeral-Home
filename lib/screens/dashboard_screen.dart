@@ -91,9 +91,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   List<Customer> get _filteredCustomers {
     var customers = widget.store.searchAllCustomers(_searchQuery).where((c) {
-      // The dashboard lists every account that is not archived yet; the
-      // status filter narrows it by how the account is paid.
-      if (c.accountStatus == AccountStatus.completed) return false;
+      // The dashboard lists every account, including the ones the admin has
+      // already approved; the status filter narrows it by how the account
+      // is paid.
       switch (_statusFilter) {
         case 'unpaid':
           if (c.customerStatus != CustomerStatus.unpaid) return false;
