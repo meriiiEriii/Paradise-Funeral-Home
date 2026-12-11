@@ -7,6 +7,7 @@ import '../data/customer_store.dart';
 import '../models/customer.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_table.dart';
+import '../widgets/filter_toolbar.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/stat_card.dart';
 
@@ -30,7 +31,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
   String _statusFilter = 'all';
-  bool _filtersOpen = false;
   DateTime? _dateAddedFilter;
   DateTime? _dueDateFilter;
   bool _sortAscending = true;
@@ -406,351 +406,74 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildToolbar() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final palette = AppPalette.of(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchCtrl,
-                    style: theme.textTheme.bodySmall,
-                    decoration: InputDecoration(
-                      hintText: 'Search accounts by name, ID, or address',
-                      hintStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: palette.muted,
-                      ),
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 0,
-                      ),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Clear search',
-                              icon: const Icon(Icons.close_rounded, size: 16),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                setState(() => _searchQuery = '');
-                              },
-                            )
-                          : null,
-                    ),
-                    onChanged: (v) => setState(() => _searchQuery = v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _buildFilterButton(theme, scheme, palette),
-              ],
-            ),
-            if (_filtersOpen) ...[
-              const SizedBox(height: 8),
-              TapRegion(
-                onTapOutside: (_) {
-                  if (_filtersOpen) setState(() => _filtersOpen = false);
-                },
-                child: _buildFilterPanel(theme, palette),
-              ),
-            ],
+    return FilterToolbar(
+      searchController: _searchCtrl,
+      searchHint: 'Search accounts by name, ID, or address',
+      onSearchChanged: (v) => setState(() => _searchQuery = v),
+      onClearSearch: () => setState(() => _searchQuery = ''),
+      filtersActive: _hasActiveFilters,
+      panelControls: [
+        FilterDropdown(
+          value: _statusFilter,
+          icon: Icons.flag_outlined,
+          items: const [
+            ('all', 'Status'),
+            ('unpaid', 'Unpaid'),
+            ('partial', 'Partial Paid'),
+            ('delayed', 'Delayed'),
+            ('pending', 'Pending approval'),
           ],
+          onChanged: (value) => setState(() => _statusFilter = value),
         ),
-      ),
-    );
-  }
-
-  /// The compact filter icon; a dot marks it while filters are active.
-  Widget _buildFilterButton(
-    ThemeData theme,
-    ColorScheme scheme,
-    AppPalette palette,
-  ) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Material(
-          color: _filtersOpen ? palette.brandSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => setState(() => _filtersOpen = !_filtersOpen),
-            child: Container(
-              height: 40,
-              width: 40,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: _filtersOpen
-                      ? scheme.primary.withValues(alpha: 0.4)
-                      : palette.border,
+        FilterDateChip(
+          label: _dateAddedFilter == null
+              ? 'Date added'
+              : 'Added ${_formatDate(_dateAddedFilter!)}'.replaceAll(
+                  ' ',
+                  '\u00A0',
                 ),
-              ),
-              child: Icon(Icons.tune_rounded, size: 19, color: scheme.primary),
-            ),
-          ),
+          selected: _dateAddedFilter != null,
+          onTap: () => _pickDate(isDueDate: false),
+          onClear: () => setState(() => _dateAddedFilter = null),
+        ),
+        FilterDateChip(
+          label: _dueDateFilter == null
+              ? 'Due date'
+              : 'Due ${_formatDate(_dueDateFilter!)}'.replaceAll(' ', '\u00A0'),
+          selected: _dueDateFilter != null,
+          onTap: () => _pickDate(isDueDate: true),
+          onClear: () => setState(() => _dueDateFilter = null),
         ),
         if (_hasActiveFilters)
-          Positioned(
-            top: 3,
-            right: 3,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: theme.colorScheme.surface,
-                  width: 1.5,
-                ),
-              ),
-            ),
+          TextButton(
+            onPressed: () => setState(() {
+              _statusFilter = 'all';
+              _dateAddedFilter = null;
+              _dueDateFilter = null;
+            }),
+            child: const Text('Clear'),
           ),
       ],
     );
   }
 
-  /// The small expanding panel with the three dashboard filters. A tap
-  /// anywhere outside of it closes it again.
-  Widget _buildFilterPanel(ThemeData theme, AppPalette palette) {
-    Future<void> pickDate({required bool isDueDate}) async {
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: isDueDate
-            ? (_dueDateFilter ?? DateTime.now())
-            : (_dateAddedFilter ?? DateTime.now()),
-        firstDate: DateTime(2020),
-        lastDate: DateTime(2035),
-      );
-      if (picked == null) return;
-      setState(() {
-        if (isDueDate) {
-          _dueDateFilter = picked;
-        } else {
-          _dateAddedFilter = picked;
-        }
-      });
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: palette.border),
-      ),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _filterDropdown(
-            theme,
-            palette,
-            value: _statusFilter,
-            label: _statusLabel(_statusFilter),
-            icon: Icons.flag_outlined,
-            items: const [
-              ('all', 'Status'),
-              ('unpaid', 'Unpaid'),
-              ('partial', 'Partial Paid'),
-              ('delayed', 'Delayed'),
-              ('pending', 'Pending approval'),
-            ],
-            onChanged: (value) => setState(() => _statusFilter = value),
-          ),
-          _filterDateChip(
-            theme,
-            palette,
-            label: _dateAddedFilter == null
-                ? 'Date added'
-                : 'Added ${_formatDate(_dateAddedFilter!)}'.replaceAll(
-                    ' ',
-                    '\u00A0',
-                  ),
-            icon: Icons.event_outlined,
-            selected: _dateAddedFilter != null,
-            onTap: () => pickDate(isDueDate: false),
-            onClear: () => setState(() => _dateAddedFilter = null),
-          ),
-          _filterDateChip(
-            theme,
-            palette,
-            label: _dueDateFilter == null
-                ? 'Due date'
-                : 'Due ${_formatDate(_dueDateFilter!)}'.replaceAll(
-                    ' ',
-                    '\u00A0',
-                  ),
-            icon: Icons.date_range_outlined,
-            selected: _dueDateFilter != null,
-            onTap: () => pickDate(isDueDate: true),
-            onClear: () => setState(() => _dueDateFilter = null),
-          ),
-          if (_hasActiveFilters)
-            TextButton(
-              onPressed: () {
-                setState(() {
-                  _statusFilter = 'all';
-                  _dateAddedFilter = null;
-                  _dueDateFilter = null;
-                });
-              },
-              child: const Text('Clear'),
-            ),
-        ],
-      ),
+  Future<void> _pickDate({required bool isDueDate}) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isDueDate
+          ? (_dueDateFilter ?? DateTime.now())
+          : (_dateAddedFilter ?? DateTime.now()),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
     );
-  }
-
-  String _statusLabel(String value) {
-    switch (value) {
-      case 'unpaid':
-        return 'Unpaid';
-      case 'partial':
-        return 'Partial Paid';
-      case 'delayed':
-        return 'Delayed';
-      case 'pending':
-        return 'Pending approval';
-      default:
-        return 'All accounts';
-    }
-  }
-
-  Widget _filterDropdown(
-    ThemeData theme,
-    AppPalette palette, {
-    required String value,
-    required String label,
-    required IconData icon,
-    required List<(String, String)> items,
-    required ValueChanged<String> onChanged,
-  }) {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: palette.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: SizedBox(
-          width: 170,
-          child: DropdownButton<String>(
-            value: value,
-            isDense: true,
-            isExpanded: true,
-            borderRadius: BorderRadius.circular(10),
-            items: [
-              for (final (itemValue, itemLabel) in items)
-                DropdownMenuItem(
-                  value: itemValue,
-                  child: Row(
-                    children: [
-                      Icon(icon, size: 15, color: palette.muted),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          itemLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-            onChanged: (selected) {
-              if (selected != null) onChanged(selected);
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _filterDateChip(
-    ThemeData theme,
-    AppPalette palette, {
-    required String label,
-    required IconData icon,
-    required bool selected,
-    required VoidCallback onTap,
-    required VoidCallback onClear,
-  }) {
-    return Container(
-      height: 40,
-      width: 190,
-      padding: const EdgeInsets.fromLTRB(10, 2, 4, 2),
-      decoration: BoxDecoration(
-        color: selected ? palette.brandSoft : theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: selected
-              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.4)
-              : palette.border,
-        ),
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 15,
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : palette.muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: selected
-                            ? Theme.of(context).colorScheme.primary
-                            : theme.colorScheme.onSurface,
-                        fontWeight: selected
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const Spacer(),
-          if (selected)
-            IconButton(
-              tooltip: 'Clear',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.close_rounded, size: 15),
-              onPressed: onClear,
-            ),
-        ],
-      ),
-    );
+    if (picked == null) return;
+    setState(() {
+      if (isDueDate) {
+        _dueDateFilter = picked;
+      } else {
+        _dateAddedFilter = picked;
+      }
+    });
   }
 
   Widget _buildBody(List<Customer> customers) {

@@ -20,6 +20,24 @@ import 'package:inventory/widgets/status_badge.dart';
 import 'support/fake_auth_session.dart';
 import 'support/fake_firestore_repository.dart';
 
+String _monthName(int month) {
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  return months[month - 1];
+}
+
 Customer _customer({
   required String id,
   String name = 'Test Customer',
@@ -1237,6 +1255,14 @@ void main() {
       await tester.tapAt(const Offset(20, 500));
       await tester.pumpAndSettle();
       expect(find.text('Status'), findsNothing);
+
+      // Pressing the icon again also closes the panel.
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Status'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Status'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -2155,7 +2181,10 @@ void main() {
       final store = _seedStore();
       await _pumpApp(tester, store, initialLocation: '/search');
 
-      await tester.tap(find.text('All statuses'));
+      // Open the filter panel and pick Delayed from the status dropdown.
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Status'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delayed').last);
       await tester.pumpAndSettle();
@@ -2163,6 +2192,56 @@ void main() {
       expect(find.text('Jose Dela Cruz'), findsOneWidget);
       expect(find.text('Maria Santos'), findsNothing);
       expect(find.text('Ana Reyes'), findsNothing);
+    });
+
+    testWidgets('the all customers page has the dashboard toolbar', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/search');
+
+      // The gradient hero is gone; the compact toolbar is in its place.
+      expect(
+        find.text('Search by name, ID, address, or date...'),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+
+      // The panel holds the status and both date filters.
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Status'), findsOneWidget);
+      expect(find.text('Date added'), findsOneWidget);
+      expect(find.text('Due date'), findsOneWidget);
+    });
+
+    testWidgets('the archive has the month and year filter panel', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      store.markAsCompleted(store.getCustomerById('CUS-0003')!);
+      await _pumpApp(tester, store, initialLocation: '/completed');
+
+      // The archived capsule is gone; the toolbar carries the filters.
+      expect(
+        find.text('${store.completedCustomers.length} archived'),
+        findsNothing,
+      );
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('All months'), findsNWidgets(2));
+      expect(find.text('All years'), findsOneWidget);
+
+      // Filtering by the month completed keeps the record.
+      await tester.tap(find.text('All months').first);
+      await tester.pumpAndSettle();
+      final now = DateTime.now();
+      await tester.tap(
+        find.text(_monthName(now.month)).last,
+        warnIfMissed: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ana Reyes'), findsOneWidget);
     });
   });
 

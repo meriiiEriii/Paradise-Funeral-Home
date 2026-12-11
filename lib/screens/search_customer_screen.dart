@@ -6,6 +6,7 @@ import '../data/customer_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/customer_table.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/filter_toolbar.dart';
 
 class SearchCustomerScreen extends StatefulWidget {
   final CustomerStore store;
@@ -19,9 +20,19 @@ class SearchCustomerScreen extends StatefulWidget {
 class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
   final _searchCtrl = TextEditingController();
   String _statusFilter = 'all';
+  DateTime? _dateAddedFilter;
+  DateTime? _dueDateFilter;
   List<Customer> _results = [];
   bool _sortAscending = true;
   int? _sortColumnIndex;
+
+  bool get _hasActiveFilters =>
+      _statusFilter != 'all' ||
+      _dateAddedFilter != null ||
+      _dueDateFilter != null;
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   void initState() {
@@ -51,8 +62,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
     });
   }
 
-  /// The search bar matches name, contact, ID, address, and the formatted
-  /// date added (e.g. "Jan 14" or "2026").
+  /// The search bar matches name, ID, address, and the formatted date
+  /// added (e.g. "Jan 14" or "2026").
   void _applyFilters() {
     final query = _searchCtrl.text.toLowerCase();
     final customers = widget.store.allCustomers.where((c) {
@@ -61,13 +72,19 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
       final textMatch =
           query.isEmpty ||
           c.name.toLowerCase().contains(query) ||
-          c.contactNumber.contains(query) ||
           c.id.toLowerCase().contains(query) ||
           addressMatch ||
           dateMatch;
       if (!textMatch) return false;
       if (_statusFilter != 'all' &&
           widget.store.statusFor(c).name != _statusFilter) {
+        return false;
+      }
+      if (_dateAddedFilter != null &&
+          !_sameDay(c.dateAdded, _dateAddedFilter!)) {
+        return false;
+      }
+      if (_dueDateFilter != null && !_sameDay(c.dueDate, _dueDateFilter!)) {
         return false;
       }
       return true;
@@ -132,14 +149,14 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(
             kContentGutter,
-            20,
+            16,
             kContentGutter,
             0,
           ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1120),
-              child: _buildSearchHero(),
+              child: _buildToolbar(),
             ),
           ),
         ),
@@ -166,87 +183,98 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
-  Widget _buildSearchHero() {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final palette = AppPalette.of(context);
-
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [palette.heroStart, palette.heroEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+  Widget _buildToolbar() {
+    return FilterToolbar(
+      searchController: _searchCtrl,
+      searchHint: 'Search by name, ID, address, or date...',
+      onSearchChanged: _search,
+      onClearSearch: () {
+        _searchCtrl.clear();
+        _search('');
+      },
+      filtersActive: _hasActiveFilters,
+      panelControls: [
+        FilterDropdown(
+          value: _statusFilter,
+          icon: Icons.flag_outlined,
+          items: const [
+            ('all', 'Status'),
+            ('unpaid', 'Unpaid'),
+            ('partial', 'Partial Paid'),
+            ('delayed', 'Delayed'),
+            ('pendingApproval', 'Pending approval'),
+            ('paid', 'Fully Paid'),
+          ],
+          onChanged: (selected) {
+            setState(() {
+              _statusFilter = selected;
+              _applyFilters();
+            });
+          },
         ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.16),
-                  ),
+        FilterDateChip(
+          label: _dateAddedFilter == null
+              ? 'Date added'
+              : 'Added ${_formatDate(_dateAddedFilter!)}'.replaceAll(
+                  ' ',
+                  '\u00A0',
                 ),
-                child: const Icon(
-                  Icons.person_search_rounded,
-                  color: Colors.white,
-                  size: 23,
-                ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'All Customers',
-                      style: TextStyle(
-                        fontFamily: 'Lora',
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          selected: _dateAddedFilter != null,
+          onTap: () => _pickDate(isDueDate: false),
+          onClear: () {
+            setState(() {
+              _dateAddedFilter = null;
+              _applyFilters();
+            });
+          },
+        ),
+        FilterDateChip(
+          label: _dueDateFilter == null
+              ? 'Due date'
+              : 'Due ${_formatDate(_dueDateFilter!)}'.replaceAll(' ', '\u00A0'),
+          selected: _dueDateFilter != null,
+          onTap: () => _pickDate(isDueDate: true),
+          onClear: () {
+            setState(() {
+              _dueDateFilter = null;
+              _applyFilters();
+            });
+          },
+        ),
+        if (_hasActiveFilters)
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _statusFilter = 'all';
+                _dateAddedFilter = null;
+                _dueDateFilter = null;
+                _applyFilters();
+              });
+            },
+            child: const Text('Clear'),
           ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _searchCtrl,
-            style: theme.textTheme.bodyMedium,
-            decoration: InputDecoration(
-              hintText: 'Search by name, ID, address, or date...',
-              prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
-              suffixIcon: _searchCtrl.text.isNotEmpty
-                  ? IconButton(
-                      tooltip: 'Clear',
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        _search('');
-                      },
-                    )
-                  : null,
-              fillColor: scheme.surface,
-            ),
-            onChanged: _search,
-            textInputAction: TextInputAction.search,
-          ),
-        ],
-      ),
+      ],
     );
+  }
+
+  Future<void> _pickDate({required bool isDueDate}) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: isDueDate
+          ? (_dueDateFilter ?? DateTime.now())
+          : (_dateAddedFilter ?? DateTime.now()),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked == null) return;
+    setState(() {
+      if (isDueDate) {
+        _dueDateFilter = picked;
+      } else {
+        _dateAddedFilter = picked;
+      }
+      _applyFilters();
+    });
   }
 
   Widget _buildResults() {
@@ -324,65 +352,6 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: palette.muted,
                               fontSize: 10.5,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        // Status filter, kept apart from the search bar.
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: palette.border),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: SizedBox(
-                              width: compact ? 120 : 160,
-                              child: DropdownButton<String>(
-                                value: _statusFilter,
-                                isDense: true,
-                                isExpanded: true,
-                                borderRadius: BorderRadius.circular(10),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                                items: [
-                                  for (final entry in const [
-                                    ('all', 'All statuses'),
-                                    ('unpaid', 'Unpaid'),
-                                    ('partial', 'Partial Paid'),
-                                    ('delayed', 'Delayed'),
-                                    ('pendingApproval', 'Pending approval'),
-                                    ('paid', 'Fully Paid'),
-                                  ])
-                                    DropdownMenuItem(
-                                      value: entry.$1,
-                                      child: Text(
-                                        entry.$2,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color:
-                                                  theme.colorScheme.onSurface,
-                                            ),
-                                      ),
-                                    ),
-                                ],
-                                onChanged: (selected) {
-                                  if (selected != null) {
-                                    setState(() {
-                                      _statusFilter = selected;
-                                      _applyFilters();
-                                    });
-                                  }
-                                },
-                              ),
                             ),
                           ),
                         ),
