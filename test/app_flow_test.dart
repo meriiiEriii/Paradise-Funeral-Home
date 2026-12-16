@@ -507,7 +507,7 @@ void main() {
   group('Routing', () {
     testWidgets('deep links open the requested route', (tester) async {
       await _pumpApp(tester, _seedStore(), initialLocation: '/search');
-      expect(find.text('All Customers'), findsWidgets);
+      expect(find.text('Masterlist'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 
@@ -516,7 +516,7 @@ void main() {
     ) async {
       await _pumpApp(tester, _seedStore(), initialLocation: '/search');
 
-      expect(find.text('All Customers'), findsWidgets);
+      expect(find.text('Masterlist'), findsWidgets);
       // Newest first: Ana, then Jose.
       expect(find.text('Ana Reyes'), findsOneWidget);
       expect(find.text('Jose Dela Cruz'), findsOneWidget);
@@ -913,7 +913,7 @@ void main() {
 
       // Wide viewport: the sidebar opens with the burger button.
       await _openSidebar(tester);
-      expect(find.text('All Customers'), findsOneWidget);
+      expect(find.text('Masterlist'), findsOneWidget);
       expect(find.text('Payment'), findsNothing);
       expect(find.text('Discount Approvals'), findsNothing);
       expect(find.text('Staff'), findsWidgets);
@@ -1298,13 +1298,13 @@ void main() {
 
       // Wide viewport: the sidebar starts hidden.
       expect(find.text('Management System'), findsNothing);
-      expect(find.text('All Customers'), findsNothing);
+      expect(find.text('Masterlist'), findsNothing);
 
       // The burger button opens it.
       await tester.tap(find.byTooltip('Open menu'));
       await tester.pumpAndSettle();
       expect(find.text('Management System'), findsOneWidget);
-      expect(find.text('All Customers'), findsOneWidget);
+      expect(find.text('Masterlist'), findsOneWidget);
 
       // Tapping it again hides the sidebar.
       await tester.tap(find.byTooltip('Open menu'));

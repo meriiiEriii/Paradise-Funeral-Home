@@ -88,15 +88,15 @@ void main() {
 
     // Wide viewport: the sidebar is hidden until the burger opens it.
     expect(find.byTooltip('Open menu'), findsOneWidget);
-    expect(find.text('All Customers'), findsNothing);
+    expect(find.text('Masterlist'), findsNothing);
 
     await tester.tap(find.byTooltip('Open menu'));
     await tester.pumpAndSettle();
-    expect(find.text('All Customers'), findsOneWidget);
+    expect(find.text('Masterlist'), findsOneWidget);
 
-    await tester.tap(find.text('All Customers'));
+    await tester.tap(find.text('Masterlist'));
     await tester.pumpAndSettle();
-    expect(find.text('All Customers'), findsWidgets);
+    expect(find.text('Masterlist'), findsWidgets);
 
     // Navigating from the menu keeps the sidebar open.
     expect(find.text('Dashboard'), findsOneWidget);
@@ -188,7 +188,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await openRoute('All Customers');
+    await openRoute('Masterlist');
     await openRoute('Staff');
     await openRoute('Discount Approvals');
     await openRoute('Delayed Accounts');
@@ -254,7 +254,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await openRoute('All Customers');
+    await openRoute('Masterlist');
     await openRoute('Staff');
     await openRoute('Discount Approvals');
     await openRoute('Delayed Accounts');

@@ -51,7 +51,7 @@ class AppDrawer extends StatelessWidget {
                   _drawerItem(
                     context,
                     Icons.manage_search_rounded,
-                    'All Customers',
+                    'Masterlist',
                     'search',
                   ),
                   _drawerItem(

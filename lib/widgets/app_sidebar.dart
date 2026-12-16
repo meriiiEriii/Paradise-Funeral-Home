@@ -58,7 +58,7 @@ class AppSidebar extends StatelessWidget {
                       _navItem(
                         context,
                         Icons.manage_search_rounded,
-                        'All Customers',
+                        'Masterlist',
                         'search',
                       ),
                       _navItem(

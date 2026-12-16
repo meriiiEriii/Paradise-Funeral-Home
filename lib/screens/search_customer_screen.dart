@@ -329,7 +329,7 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
                         if (!compact)
                           const Expanded(
                             child: Text(
-                              'All Customers',
+                              'Masterlist',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontWeight: FontWeight.w600),

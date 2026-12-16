@@ -679,7 +679,7 @@ class _HomeScreenState extends State<HomeScreen> {
       case 'dashboard':
         return 'Dashboard';
       case 'search':
-        return 'All Customers';
+        return 'Masterlist';
       case 'add':
         return 'Add New Customer';
       case 'payment':
