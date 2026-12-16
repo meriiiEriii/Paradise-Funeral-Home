@@ -153,7 +153,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
+          constraints: const BoxConstraints(maxWidth: 1100),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -164,11 +164,30 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const SizedBox(height: 20),
               if (widget.customer == null) _buildSearchCard(),
               if (widget.customer == null) const SizedBox(height: 16),
-              if (_selectedCustomer != null) ...[
-                _buildCustomerCard(),
-                const SizedBox(height: 16),
-                _buildPaymentForm(),
-              ] else if (widget.customer == null)
+              if (_selectedCustomer != null)
+                // Wide screens: the customer on the left, the payment form
+                // on the right. Narrow screens stack them.
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final form = _buildPaymentForm();
+                    final card = _buildCustomerCard();
+                    if (constraints.maxWidth < 760) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [card, const SizedBox(height: 16), form],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: card),
+                        const SizedBox(width: 16),
+                        Expanded(child: form),
+                      ],
+                    );
+                  },
+                )
+              else if (widget.customer == null)
                 Card(
                   child: EmptyState(
                     icon: Icons.receipt_long_outlined,
@@ -388,7 +407,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final c = _selectedCustomer!;
 
     return SectionCard(
-      title: 'Payment Details',
+      title: 'Record Payment',
       icon: Icons.account_balance_wallet_outlined,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,10 +418,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _recordPayment(),
             style: theme.textTheme.bodyMedium,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Payment Amount',
-              prefixText: '\u20B1 ',
-              prefixIcon: Icon(Icons.attach_money_rounded, size: 19),
+              prefixIcon: const Padding(
+                padding: EdgeInsets.fromLTRB(12, 0, 6, 0),
+                child: Text(
+                  '₱',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                ),
+              ),
               hintText: 'Enter amount to pay',
             ),
           ),

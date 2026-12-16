@@ -205,8 +205,10 @@ class CustomerStore extends ChangeNotifier {
 
   List<AppNotification> notificationsFor(AppUser user) {
     return _collapseOverdue(
-      _notifications.where((notification) => notification.isVisibleTo(user)),
-    ).toList();
+        _notifications.where((notification) => notification.isVisibleTo(user)),
+      ).toList()
+      // The newest notice first, no matter how the list was built up.
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   int unreadNotificationCount(AppUser user) {
@@ -883,6 +885,26 @@ class CustomerStore extends ChangeNotifier {
       return;
     }
     _notifications.removeWhere((n) => n.id == notificationId);
+    notifyListeners();
+  }
+
+  /// Deletes every notification the given user can see: their own
+  /// recipient copies and the audience copies of their role.
+  Future<void> deleteAllNotifications(AppUser user) async {
+    final visible = notificationsFor(user);
+    final repository = _repository;
+    if (repository != null) {
+      for (final notification in visible) {
+        try {
+          await repository.deleteNotification(notification.id);
+        } catch (error) {
+          debugPrint('Deleting notification ${notification.id} failed: $error');
+        }
+      }
+      return;
+    }
+    final ids = visible.map((n) => n.id).toSet();
+    _notifications.removeWhere((n) => ids.contains(n.id));
     notifyListeners();
   }
 

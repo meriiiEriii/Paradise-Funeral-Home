@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../auth/app_user.dart';
@@ -24,6 +24,12 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
+
+  /// How many notifications each tab currently shows; "See previous
+  /// notifications" grows these by [pageSize].
+  static const int pageSize = 20;
+  int _unreadLimit = pageSize;
+  int _readLimit = pageSize;
 
   @override
   void initState() {
@@ -149,6 +155,47 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     }
   }
 
+  Future<void> _deleteAll() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.delete_sweep_rounded,
+          color: Theme.of(context).colorScheme.error,
+          size: 26,
+        ),
+        title: const Text('Delete all notifications'),
+        content: const Text(
+          'Remove every notification you can see - both unread and read? '
+          'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete all'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.store.deleteAllNotifications(widget.user);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final unreadList = _visible
@@ -168,6 +215,12 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               icon: const Icon(Icons.done_all_rounded, size: 18),
               label: const Text('Mark all read'),
             ),
+          if (_visible.isNotEmpty)
+            TextButton.icon(
+              onPressed: _deleteAll,
+              icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+              label: const Text('Delete all'),
+            ),
           const SizedBox(width: 8),
         ],
         bottom: TabBar(
@@ -183,6 +236,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         children: [
           _buildList(
             unreadList,
+            limit: _unreadLimit,
+            onSeePrevious: () => setState(() => _unreadLimit += pageSize),
             icon: Icons.notifications_none_rounded,
             title: 'You are all caught up',
             message:
@@ -191,6 +246,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
           _buildList(
             readList,
+            limit: _readLimit,
+            onSeePrevious: () => setState(() => _readLimit += pageSize),
             icon: Icons.done_all_rounded,
             title: 'No read notifications',
             message: 'Notifications you have read will be kept here.',
@@ -202,6 +259,8 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
   Widget _buildList(
     List<AppNotification> notifications, {
+    required int limit,
+    required VoidCallback onSeePrevious,
     required IconData icon,
     required String title,
     required String message,
@@ -213,19 +272,29 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             ? Padding(
                 padding: const EdgeInsets.all(20),
                 child: Card(
-                  child: EmptyState(
-                    icon: icon,
-                    title: title,
-                    message: message,
-                  ),
+                  child: EmptyState(icon: icon, title: title, message: message),
                 ),
               )
             : ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-                itemCount: notifications.length,
+                // The latest notifications first, pageSize at a time.
+                itemCount:
+                    (notifications.length > limit
+                        ? limit
+                        : notifications.length) +
+                    (notifications.length > limit ? 1 : 0),
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 10),
                 itemBuilder: (context, index) {
+                  if (index >= limit || index >= notifications.length) {
+                    return Center(
+                      child: TextButton.icon(
+                        onPressed: onSeePrevious,
+                        icon: const Icon(Icons.expand_more_rounded, size: 18),
+                        label: const Text('See previous notifications'),
+                      ),
+                    );
+                  }
                   final notification = notifications[index];
                   return _buildTile(notification);
                 },
@@ -233,6 +302,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       ),
     );
   }
+
   Widget _buildTile(AppNotification notification) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -340,9 +410,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                               size: 17,
                             ),
                             const SizedBox(width: 10),
-                            Text(
-                              unread ? 'Mark as read' : 'Mark as unread',
-                            ),
+                            Text(unread ? 'Mark as read' : 'Mark as unread'),
                           ],
                         ),
                       ),
@@ -358,14 +426,14 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       ),
                     ],
                   ),
-                 ],
-               ),
-             ],
-           ),
-         ),
-       ),
-     );
-   }
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Every notification type navigates straight to its destination page -
   /// the same behavior in the admin and staff roles.
@@ -392,10 +460,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
     }
   }
 
-  _NotificationIcon _iconConfig(
-    AppNotificationType type,
-    AppPalette palette,
-  ) {
+  _NotificationIcon _iconConfig(AppNotificationType type, AppPalette palette) {
     switch (type) {
       case AppNotificationType.discountRequested:
         return _NotificationIcon(Icons.percent_rounded, palette.warning);
@@ -419,10 +484,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       case AppNotificationType.customerAdded:
         return _NotificationIcon(Icons.group_add_rounded, palette.accent);
       case AppNotificationType.customerOverdue:
-        return _NotificationIcon(
-          Icons.warning_amber_rounded,
-          palette.danger,
-        );
+        return _NotificationIcon(Icons.warning_amber_rounded, palette.danger);
     }
   }
 

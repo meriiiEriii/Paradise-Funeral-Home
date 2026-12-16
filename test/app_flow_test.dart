@@ -392,6 +392,68 @@ void main() {
       expect(store.unreadNotificationCount(adminUser), 2);
     });
 
+    test('delete all clears every notification the user can see', () async {
+      final store = CustomerStore();
+      await store.addCustomer(_customer(id: 'CUS-0001', cost: 1000));
+
+      await store.requestDiscount('CUS-0001', 100, 'Loyal client');
+      expect(store.notificationsFor(adminUser), isNotEmpty);
+
+      await store.deleteAllNotifications(adminUser);
+
+      expect(store.notificationsFor(adminUser), isEmpty);
+      expect(store.unreadNotificationCount(adminUser), 0);
+    });
+
+    testWidgets('the notifications page shows 20 at a time with a see-'
+        'previous button', (tester) async {
+      final store = CustomerStore();
+      final now = DateTime.now();
+      // 25 read notifications: the Read tab shows 20, then loads the rest.
+      for (var i = 0; i < 25; i++) {
+        store.insertNotification(
+          AppNotification(
+            id: 'N${i.toString().padLeft(2, '0')}',
+            type: AppNotificationType.customerAdded,
+            title: 'Notice $i',
+            message: 'Notice $i body',
+            audienceRole: 'admin',
+            customerId: 'CUS-0001',
+            // Staggered minutes so the newest is first.
+            createdAt: now.subtract(Duration(minutes: i)),
+            readBy: [adminUser.uid],
+            createdByUid: 'system',
+          ),
+        );
+      }
+      await _pumpApp(tester, store, initialLocation: '/notifications');
+
+      // Switch to the Read tab.
+      await tester.tap(find.text('Read (25)'));
+      await tester.pumpAndSettle();
+      // The newest notice is at the top; the older ones are not loaded yet.
+      expect(find.text('Notice 0'), findsOneWidget);
+      expect(find.text('Notice 24'), findsNothing);
+
+      // Loading the previous page reveals the rest.
+      await tester.scrollUntilVisible(
+        find.text('See previous notifications'),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('See previous notifications'));
+      await tester.pumpAndSettle();
+      expect(find.text('See previous notifications'), findsNothing);
+
+      // The oldest notices are now loaded too.
+      await tester.scrollUntilVisible(
+        find.text('Notice 24'),
+        400,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Notice 24'), findsOneWidget);
+    });
+
     test('unpaid accounts show Unpaid instead of Partial', () {
       final unpaid = _customer(id: 'CUS-0001');
       expect(unpaid.paymentStatus, PaymentStatus.unpaid);
@@ -1255,8 +1317,9 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Maria');
       await tester.pumpAndSettle();
 
-      expect(find.text('₱ '), findsOneWidget);
-      expect(find.text('? '), findsNothing);
+      // The peso sign is the field's prefix icon; no second one follows.
+      expect(find.text('₱'), findsOneWidget);
+      expect(find.text('₱ '), findsNothing);
     });
 
     testWidgets('staff profile can record payments and request discounts', (
@@ -1611,14 +1674,15 @@ void main() {
 
       await tester.tap(find.text('Record Payment').last);
       await tester.pumpAndSettle();
-      expect(find.text('Payment Details'), findsOneWidget);
+      // The payment form card is titled Record Payment, like its button.
+      expect(find.text('Record Payment'), findsWidgets);
 
       await tester.enterText(find.byType(TextField), '500');
       await tester.tap(find.text('Record Payment').last);
       await tester.pumpAndSettle();
 
       // Both the payment page and the profile are closed.
-      expect(find.text('Payment Details'), findsNothing);
+      expect(find.text('Record Payment'), findsNothing);
       expect(find.text('Customer Profile'), findsNothing);
       expect(store.getCustomerById('CUS-0001')!.amountPaid, 1000);
       expect(tester.takeException(), isNull);
