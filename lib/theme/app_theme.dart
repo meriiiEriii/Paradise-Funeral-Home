@@ -227,7 +227,9 @@ class AppTheme {
           error: AppColors.danger,
           onError: Colors.white,
         );
-    return _build(scheme, palette, canvas: const Color(0xFFE7EEF7));
+    // A deeper soft blue than the old canvas, still light enough for the
+    // white cards to stand out.
+    return _build(scheme, palette, canvas: const Color(0xFFD8E2EF));
   }
 
   static ThemeData dark() {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../models/customer.dart';
+import '../models/payment_entry.dart';
 import '../data/customer_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
@@ -400,6 +401,90 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
+  /// The payments already recorded for this account, newest first, shown
+  /// above the amount field so the date of every partial payment is visible
+  /// while recording the next one.
+  Widget _buildPaymentHistory(
+    String customerId,
+    ThemeData theme,
+    AppPalette palette,
+  ) {
+    return StreamBuilder<List<PaymentEntry>>(
+      stream: widget.store.watchPayments(customerId),
+      builder: (context, snapshot) {
+        final payments = snapshot.data ?? const <PaymentEntry>[];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Payment history',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (payments.isEmpty)
+              Text(
+                'No payments recorded yet.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.muted,
+                ),
+              )
+            else
+              for (final payment in payments)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.payments_rounded,
+                        size: 16,
+                        color: palette.success,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          formatPeso(payment.amount),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (payment.recordedAt != null)
+                        Text(
+                          _formatDate(payment.recordedAt!),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
   Widget _buildPaymentForm() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -412,6 +497,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _buildPaymentHistory(c.id, theme, palette),
+          const SizedBox(height: 14),
           TextField(
             controller: _amountCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -420,11 +507,19 @@ class _PaymentScreenState extends State<PaymentScreen> {
             style: theme.textTheme.bodyMedium,
             decoration: InputDecoration(
               labelText: 'Payment Amount',
-              prefixIcon: const Padding(
-                padding: EdgeInsets.fromLTRB(12, 0, 6, 0),
-                child: Text(
-                  '₱',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+              // The peso sign, vertically centred in the field so it lines
+              // up with the amount being typed.
+              prefixIcon: const SizedBox(
+                width: 44,
+                child: Center(
+                  child: Text(
+                    '₱',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      height: 1.0,
+                    ),
+                  ),
                 ),
               ),
               hintText: 'Enter amount to pay',

@@ -1247,6 +1247,26 @@ void main() {
       expect(store.searchAllCustomers('no such address'), isEmpty);
     });
 
+    testWidgets('the payment form shows the history with dates', (
+      tester,
+    ) async {
+      final store = _seedStore();
+      await _pumpApp(tester, store, initialLocation: '/payment');
+      await tester.enterText(find.byType(TextField).first, 'Maria');
+      await tester.pumpAndSettle();
+      expect(find.text('No payments recorded yet.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, '500');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      // The recorded payment appears in the history, with its date.
+      expect(find.text('No payments recorded yet.'), findsNothing);
+      expect(find.text('Payment history'), findsOneWidget);
+      expect(find.textContaining('500.00'), findsWidgets);
+      expect(find.textContaining(', ${DateTime.now().year}'), findsWidgets);
+    });
+
     test('the archive stacks with the most recently completed on top', () {
       final store = CustomerStore();
       store.addCustomer(
@@ -1899,7 +1919,7 @@ void main() {
         'staff-1',
         'staff-2',
       });
-      expect(overdue.first.message, contains('2 day(s) past due'));
+      expect(overdue.first.message, contains('Account past due'));
 
       // The notice is written once; a repeated check adds nothing.
       await store.checkOverdueNotifications();
@@ -1927,7 +1947,7 @@ void main() {
           name: 'Late Payer',
           cost: 2000,
           paid: 500,
-          dueDate: DateTime.now().subtract(const Duration(days: 6)),
+          dueDate: DateTime.now().subtract(const Duration(days: 4)),
         ),
       )).id;
 
@@ -1936,22 +1956,25 @@ void main() {
       final overdue = repository.notifications
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
-      // The first notice plus the 4-day and 6-day reminders, for the admin
-      // audience and the staff member: three notices, two copies each.
-      expect(overdue, hasLength(6));
+      // The due-date notice plus the 4-day reminder, for the admin
+      // audience and the staff member: two notices, two copies each.
+      expect(overdue, hasLength(4));
       expect(
         overdue.where((n) => n.id.startsWith('reminder-$customerId-d4')),
         hasLength(2),
       );
       expect(
         overdue.where((n) => n.id.startsWith('reminder-$customerId-d6')),
-        hasLength(2),
+        isEmpty,
       );
       expect(
         overdue.where((n) => n.id.startsWith('reminder-$customerId-d9')),
         isEmpty,
       );
-      expect(overdue.any((n) => n.message.startsWith('Reminder:')), isTrue);
+      expect(
+        overdue.any((n) => n.message.startsWith('Reminder (day 4):')),
+        isTrue,
+      );
 
       // A repeated check never repeats a reminder.
       await store.checkOverdueNotifications();
@@ -1959,7 +1982,7 @@ void main() {
         repository.notifications.where(
           (n) => n.type == AppNotificationType.customerOverdue,
         ),
-        hasLength(6),
+        hasLength(4),
       );
     });
 
@@ -2030,11 +2053,16 @@ void main() {
       final overdue = repository.notifications
           .where((n) => n.type == AppNotificationType.customerOverdue)
           .toList();
-      // First notice + the 4-day and 5-day reminders.
-      expect(overdue, hasLength(3));
+      // Due-date notice + the 5-day reminder; the 4-day mark is in the
+      // past, so it never doubles the batch up.
+      expect(overdue, hasLength(2));
       expect(
         overdue.where((n) => n.id.startsWith('reminder-$customerId-d5')),
         hasLength(1),
+      );
+      expect(
+        overdue.where((n) => n.id.startsWith('reminder-$customerId-d4')),
+        isEmpty,
       );
     });
 

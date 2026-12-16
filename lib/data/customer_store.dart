@@ -1200,12 +1200,12 @@ class CustomerStore extends ChangeNotifier {
   }
 
   /// Announces overdue accounts to the admin and to every staff member:
-  /// one notice when an account first becomes overdue, then one reminder
-  /// per active day-mark from the admin's reminder schedule.
+  /// one notice at the actual due date, then one reminder per configured
+  /// day-mark from the admin's reminder schedule.
   ///
-  /// Every notice has a deterministic, once-ever id, so a reminder still
-  /// arrives when nobody opened the app on the exact day - and never
-  /// repeats afterwards.
+  /// Every notice has a deterministic, once-ever id, so nothing is ever
+  /// announced twice. Reminders fire on the exact day an account reaches
+  /// the mark, so two identical notices never arrive at once.
   Future<void> checkOverdueNotifications() async {
     final repository = _repository;
     if (repository == null) return;
@@ -1214,27 +1214,28 @@ class CustomerStore extends ChangeNotifier {
       if (!customer.isPastDue) continue;
       final days = customer.daysPastDue;
 
-      // The first notice, on the day the account becomes overdue.
+      // The notice at the actual due date, once ever.
       await _announceOverdue(
         repository,
         customer,
         now,
         idBase: 'overdue-${customer.id}',
         message:
-            '${customer.name} (${customer.id}) is now $days day(s) past due.',
+            'Account past due: ${customer.name} (${customer.id}) is now '
+            'overdue.',
       );
 
-      // One reminder per active day-mark, each firing once.
+      // One reminder per active day-mark, on the exact day it is reached.
       for (final mark in _reminderConfig.activeDays) {
-        if (days < mark) continue;
+        if (days != mark) continue;
         await _announceOverdue(
           repository,
           customer,
           now,
           idBase: 'reminder-${customer.id}-d$mark',
           message:
-              'Reminder: ${customer.name} (${customer.id}) is $days day(s) '
-              'past due.',
+              'Reminder (day $mark): ${customer.name} (${customer.id}) is '
+              '$days day(s) past due.',
         );
       }
     }
