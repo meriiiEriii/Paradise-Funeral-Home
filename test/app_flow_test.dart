@@ -1107,9 +1107,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Account details'), findsOneWidget);
       expect(find.text('Payment history'), findsOneWidget);
-      expect(find.textContaining('Approve & move'), findsOneWidget);
+      expect(find.text('Approve'), findsOneWidget);
 
-      await tester.tap(find.textContaining('Approve & move'));
+      await tester.tap(find.text('Approve'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Approve').last);
       await tester.pumpAndSettle();

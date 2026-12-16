@@ -280,7 +280,7 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
         padding: const EdgeInsets.all(20),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
+            constraints: const BoxConstraints(maxWidth: 1280),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -290,16 +290,31 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
                     const SizedBox(height: 12),
                   ],
                 ],
-                // Wide screens: the summary and the account details side by
-                // side, the payment history below.
+                // Wide screens: customer details, account details, and the
+                // payment history with its approve action in three columns.
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final summary = _buildSummary(context, customer);
                     final info = _buildInfo(context, customer);
-                    if (constraints.maxWidth < 700) {
+                    final history = _buildPaymentHistory(context, customer);
+                    if (constraints.maxWidth < 1000) {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [summary, const SizedBox(height: 16), info],
+                        children: [
+                          summary,
+                          const SizedBox(height: 16),
+                          info,
+                          const SizedBox(height: 16),
+                          history,
+                          if (widget.user.isAdmin &&
+                              pendingRequests.isEmpty) ...[
+                            const SizedBox(height: 16),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: _buildApproveAction(context, customer),
+                            ),
+                          ],
+                        ],
                       );
                     }
                     return Row(
@@ -308,23 +323,27 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
                         Expanded(child: summary),
                         const SizedBox(width: 16),
                         Expanded(child: info),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              history,
+                              if (widget.user.isAdmin &&
+                                  pendingRequests.isEmpty) ...[
+                                const SizedBox(height: 16),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: _buildApproveAction(context, customer),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ],
                     );
                   },
                 ),
-                const SizedBox(height: 16),
-                _buildPaymentHistory(context, customer),
-                if (widget.user.isAdmin && pendingRequests.isEmpty) ...[
-                  const SizedBox(height: 20),
-                  // Aligned with the very right, below the history.
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: SizedBox(
-                      width: 320,
-                      child: _buildApproveAction(context, customer),
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -823,21 +842,20 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
   }
 
   Widget _buildApproveAction(BuildContext context, Customer customer) {
-    return SizedBox(
-      height: 50,
-      child: ElevatedButton.icon(
-        onPressed: _approving ? null : () => _approve(customer),
-        icon: _approving
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : const Icon(Icons.archive_rounded, size: 19),
-        label: Text(
-          _approving ? 'Archiving...' : 'Approve & move to Completed / Archive',
-        ),
+    return ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        minimumSize: const Size(0, 44),
       ),
+      onPressed: _approving ? null : () => _approve(customer),
+      icon: _approving
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.archive_rounded, size: 18),
+      label: Text(_approving ? 'Archiving...' : 'Approve'),
     );
   }
 

@@ -48,7 +48,6 @@ class _DelayedAccountsScreenState extends State<DelayedAccountsScreen> {
   @override
   Widget build(BuildContext context) {
     final delayed = widget.store.delayedCustomers;
-    final palette = AppPalette.of(context);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -63,34 +62,9 @@ class _DelayedAccountsScreenState extends State<DelayedAccountsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Full width, so the delayed capsule hugs the very right.
-              SizedBox(
-                width: double.infinity,
-                child: PageHeader(
-                  icon: Icons.warning_amber_rounded,
-                  title: 'Delayed Accounts',
-                  trailing: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: palette.danger.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: palette.danger.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Text(
-                      '${delayed.length} delayed',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: palette.danger,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ),
-                ),
+              const PageHeader(
+                icon: Icons.warning_amber_rounded,
+                title: 'Delayed Accounts',
               ),
               const SizedBox(height: 20),
               if (delayed.isEmpty)
