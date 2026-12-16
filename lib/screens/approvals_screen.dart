@@ -22,6 +22,11 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
   late final TabController _tabs;
   bool _busy = false;
 
+  /// The request and the history row whose details are expanded; only one
+  /// row per tab is open at a time.
+  String? _expandedRequestId;
+  String? _expandedHistoryId;
+
   @override
   void initState() {
     super.initState();
@@ -236,7 +241,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 14),
                 itemBuilder: (context, index) =>
-                    _buildRequestCard(requests[index]),
+                    _buildRequestRow(requests[index]),
               ),
       ),
     );
@@ -266,253 +271,320 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
                 separatorBuilder: (context, index) =>
                     const SizedBox(height: 14),
                 itemBuilder: (context, index) =>
-                    _buildHistoryCard(history[index]),
+                    _buildHistoryRow(history[index]),
               ),
       ),
     );
   }
 
-  Widget _buildRequestCard(DiscountRequest request) {
+  /// One pending request as a compact list row; tapping it expands the
+  /// reason, the requester, and the decision buttons. Only one row is
+  /// open at a time.
+  Widget _buildRequestRow(DiscountRequest request) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final palette = AppPalette.of(context);
+    final expanded = _expandedRequestId == request.id;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.09),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.percent_rounded,
-                    size: 20,
-                    color: scheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.customerName.isEmpty
-                            ? request.customerId
-                            : request.customerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        request.customerId,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: palette.muted,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: palette.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: palette.warning.withValues(alpha: 0.25),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() {
+          _expandedRequestId = expanded ? null : request.id;
+        }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.percent_rounded,
+                      size: 17,
+                      color: scheme.primary,
                     ),
                   ),
-                  child: Text(
-                    formatPeso(request.amount),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: palette.warning,
-                      fontWeight: FontWeight.w700,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          request.customerName.isEmpty
+                              ? request.customerId
+                              : request.customerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          request.customerId,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                            fontSize: 9.5,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: palette.surfaceAlt,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: palette.border),
-              ),
-              child: Text(
-                request.reason,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 12.5,
-                  height: 1.45,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline_rounded,
-                  size: 14,
-                  color: palette.muted,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    request.requestedByEmail.isEmpty
-                        ? 'Requested by staff'
-                        : 'Requested by ${request.requestedByEmail}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.warning.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: palette.warning.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      formatPeso(request.amount),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.warning,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 160),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 19,
                       color: palette.muted,
                     ),
                   ),
-                ),
-                Text(
-                  _formatDateTime(request.requestedAt),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: palette.muted,
+                ],
+              ),
+              if (expanded) ...[
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceAlt,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: Text(
+                    request.reason,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontSize: 12,
+                      height: 1.45,
+                    ),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _reject(request),
-                  icon: const Icon(Icons.close_rounded, size: 17),
-                  label: const Text('Reject'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: palette.danger,
-                  ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.person_outline_rounded,
+                      size: 13,
+                      color: palette.muted,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        request.requestedByEmail.isEmpty
+                            ? 'Requested by staff'
+                            : 'Requested by ${request.requestedByEmail}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: palette.muted,
+                          fontSize: 10.5,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _formatDateTime(request.requestedAt),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                ElevatedButton.icon(
-                  onPressed: _busy ? null : () => _approve(request),
-                  icon: const Icon(Icons.check_rounded, size: 17),
-                  label: const Text('Approve'),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _reject(request),
+                      icon: const Icon(Icons.close_rounded, size: 16),
+                      label: const Text('Reject'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: palette.danger,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      onPressed: _busy ? null : () => _approve(request),
+                      icon: const Icon(Icons.check_rounded, size: 16),
+                      label: const Text('Approve'),
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildHistoryCard(DiscountRequest request) {
+  /// One reviewed request as a compact list row; tapping it expands the
+  /// full details. Only one row is open at a time.
+  Widget _buildHistoryRow(DiscountRequest request) {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
     final approved = request.status == DiscountRequestStatus.approved;
     final statusColor = approved ? palette.success : palette.danger;
+    final expanded = _expandedHistoryId == request.id;
 
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    approved ? Icons.verified_outlined : Icons.cancel_outlined,
-                    size: 20,
-                    color: statusColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        request.customerName.isEmpty
-                            ? request.customerId
-                            : request.customerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        request.customerId,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: palette.muted,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: 0.25),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => setState(() {
+          _expandedHistoryId = expanded ? null : request.id;
+        }),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-                  child: Text(
-                    request.status.label,
-                    style: theme.textTheme.labelSmall?.copyWith(
+                    child: Icon(
+                      approved
+                          ? Icons.verified_outlined
+                          : Icons.cancel_outlined,
+                      size: 17,
                       color: statusColor,
-                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _historyRow(context, 'Amount', formatPeso(request.amount)),
-            _historyRow(context, 'Reason', request.reason),
-            _historyRow(
-              context,
-              'Date requested',
-              _formatDateTime(request.requestedAt),
-            ),
-            if (request.reviewedAt != null)
-              _historyRow(
-                context,
-                approved ? 'Date approved' : 'Date rejected',
-                _formatDateTime(request.reviewedAt!),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          request.customerName.isEmpty
+                              ? request.customerId
+                              : request.customerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                        Text(
+                          [
+                            request.customerId,
+                            if (request.reviewedAt != null)
+                              _formatDateTime(request.reviewedAt!),
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                            fontSize: 9.5,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: statusColor.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Text(
+                      request.status.label,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  AnimatedRotation(
+                    turns: expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 160),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 19,
+                      color: palette.muted,
+                    ),
+                  ),
+                ],
               ),
-            if (request.requestedByEmail.isNotEmpty)
-              _historyRow(context, 'Requested by', request.requestedByEmail),
-            if (request.reviewedByEmail != null &&
-                request.reviewedByEmail!.isNotEmpty)
-              _historyRow(context, 'Reviewed by', request.reviewedByEmail!),
-            if (request.reviewNote.isNotEmpty)
-              _historyRow(context, 'Note', request.reviewNote),
-          ],
+              if (expanded) ...[
+                const SizedBox(height: 12),
+                _historyRow(context, 'Amount', formatPeso(request.amount)),
+                _historyRow(context, 'Reason', request.reason),
+                _historyRow(
+                  context,
+                  'Date requested',
+                  _formatDateTime(request.requestedAt),
+                ),
+                if (request.reviewedAt != null)
+                  _historyRow(
+                    context,
+                    approved ? 'Date approved' : 'Date rejected',
+                    _formatDateTime(request.reviewedAt!),
+                  ),
+                if (request.requestedByEmail.isNotEmpty)
+                  _historyRow(
+                    context,
+                    'Requested by',
+                    request.requestedByEmail,
+                  ),
+                if (request.reviewedByEmail != null &&
+                    request.reviewedByEmail!.isNotEmpty)
+                  _historyRow(context, 'Reviewed by', request.reviewedByEmail!),
+                if (request.reviewNote.isNotEmpty)
+                  _historyRow(context, 'Note', request.reviewNote),
+              ],
+            ],
+          ),
         ),
       ),
     );

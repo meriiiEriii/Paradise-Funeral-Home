@@ -61,16 +61,45 @@ class _PaymentRequestDetailScreenState
         padding: const EdgeInsets.all(20),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 980),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildSummary(context, request, customer),
-                const SizedBox(height: 16),
-                _buildDetails(context, request, customer),
+                // Wide screens: the summary and the request details side by
+                // side, the decision buttons below on the right.
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final summary = _buildSummary(context, request, customer);
+                    final details = _buildDetails(context, request, customer);
+                    if (constraints.maxWidth < 700) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          summary,
+                          const SizedBox(height: 16),
+                          details,
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: summary),
+                        const SizedBox(width: 16),
+                        Expanded(child: details),
+                      ],
+                    );
+                  },
+                ),
                 if (isAdmin) ...[
                   const SizedBox(height: 20),
-                  _buildActions(context, request),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: 360,
+                      child: _buildActions(context, request),
+                    ),
+                  ),
                 ],
               ],
             ),

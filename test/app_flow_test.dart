@@ -620,10 +620,19 @@ void main() {
 
       await tester.tap(find.text('Discount History (2)'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Goodwill discount'), findsWidgets);
-      expect(find.textContaining('Damaged item credit'), findsWidgets);
       expect(find.text('Approved'), findsOneWidget);
       expect(find.text('Rejected'), findsOneWidget);
+
+      // The details stay hidden until a row is pressed, and only one row
+      // is open at a time.
+      await tester.tap(find.text('Maria Santos').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Goodwill discount'), findsWidgets);
+
+      await tester.tap(find.text('Jose Dela Cruz').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Goodwill discount'), findsNothing);
+      expect(find.textContaining('Damaged item credit'), findsWidgets);
       expect(find.textContaining('Not eligible'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
@@ -756,6 +765,9 @@ void main() {
       expect(find.text('Discount Approvals'), findsWidgets);
       expect(find.textContaining('200.00'), findsWidgets);
 
+      // The actions are hidden inside the row; expanding reveals them.
+      await tester.tap(find.text('Maria Santos').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Approve').first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Approve').last);
@@ -783,9 +795,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Discount Approvals'), findsWidgets);
-      expect(find.textContaining('Goodwill discount'), findsWidgets);
-      expect(find.text('Approve'), findsOneWidget);
-      expect(find.text('Reject'), findsOneWidget);
+      // The row is collapsed; the actions stay hidden inside it.
+      expect(find.textContaining('Goodwill discount'), findsNothing);
+      expect(find.text('Approve'), findsNothing);
+      expect(find.text('Reject'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

@@ -280,24 +280,50 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
         padding: const EdgeInsets.all(20),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 860),
+            constraints: const BoxConstraints(maxWidth: 980),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildSummary(context, customer),
-                const SizedBox(height: 16),
                 if (widget.user.isAdmin && pendingRequests.isNotEmpty) ...[
                   for (final request in pendingRequests) ...[
                     _buildPendingRequest(context, request),
                     const SizedBox(height: 12),
                   ],
                 ],
-                _buildInfo(context, customer),
+                // Wide screens: the summary and the account details side by
+                // side, the payment history below.
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final summary = _buildSummary(context, customer);
+                    final info = _buildInfo(context, customer);
+                    if (constraints.maxWidth < 700) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [summary, const SizedBox(height: 16), info],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: summary),
+                        const SizedBox(width: 16),
+                        Expanded(child: info),
+                      ],
+                    );
+                  },
+                ),
                 const SizedBox(height: 16),
                 _buildPaymentHistory(context, customer),
                 if (widget.user.isAdmin && pendingRequests.isEmpty) ...[
                   const SizedBox(height: 20),
-                  _buildApproveAction(context, customer),
+                  // Aligned with the very right, below the history.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: 320,
+                      child: _buildApproveAction(context, customer),
+                    ),
+                  ),
                 ],
               ],
             ),
