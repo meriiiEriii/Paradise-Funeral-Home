@@ -11,7 +11,6 @@ class AppSidebar extends StatelessWidget {
   final AppUser user;
   final String currentRoute;
   final Function(String) onNavigate;
-  final ValueChanged<AppRole> onSelectRole;
   final bool isDark;
   final VoidCallback onToggleTheme;
 
@@ -20,7 +19,6 @@ class AppSidebar extends StatelessWidget {
     required this.user,
     required this.currentRoute,
     required this.onNavigate,
-    required this.onSelectRole,
     required this.isDark,
     required this.onToggleTheme,
   });
@@ -45,9 +43,6 @@ class AppSidebar extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _sectionLabel(context, 'Role'),
-                      _roleSwitcher(context),
-                      const SizedBox(height: 12),
                       _sectionLabel(context, 'Workspace'),
                       _navItem(
                         context,
@@ -69,13 +64,6 @@ class AppSidebar extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       _sectionLabel(context, 'Monitoring'),
-                      if (user.isAdmin)
-                        _navItem(
-                          context,
-                          Icons.badge_outlined,
-                          'Staff',
-                          'staff-requests',
-                        ),
                       if (user.isAdmin)
                         _navItem(
                           context,
@@ -351,85 +339,6 @@ class AppSidebar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: palette.navActive,
                       shape: BoxShape.circle,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _roleSwitcher(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-      ),
-      child: Row(
-        children: [
-          _roleChip(context, AppRole.admin, Icons.shield_outlined),
-          _roleChip(context, AppRole.staff, Icons.badge_outlined),
-        ],
-      ),
-    );
-  }
-
-  Widget _roleChip(BuildContext context, AppRole role, IconData icon) {
-    final theme = Theme.of(context);
-    final palette = AppPalette.of(context);
-    final isActive = user.role == role;
-    final requiresLogin = role == AppRole.admin && !isActive;
-    final label = role == AppRole.admin ? 'Administrator' : 'Staff';
-
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => onSelectRole(role),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            decoration: BoxDecoration(
-              color: isActive ? palette.navActive : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 14,
-                  color: isActive ? Colors.white : palette.navMuted,
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: isActive
-                          ? Colors.white
-                          : palette.navText.withValues(alpha: 0.85),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ),
-                if (requiresLogin)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 3),
-                    child: Icon(
-                      Icons.lock_outline_rounded,
-                      size: 11,
-                      color: palette.navMuted,
                     ),
                   ),
               ],

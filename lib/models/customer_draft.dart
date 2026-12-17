@@ -64,7 +64,10 @@ class CustomerDraft {
       'packageName': packageName,
       'items': items
           .map(
-            (item) => {'name': item.name, 'amountCentavos': item.amountCentavos},
+            (item) => {
+              'name': item.name,
+              'amountCentavos': item.amountCentavos,
+            },
           )
           .toList(),
       'dueDate': dueDate.toIso8601String(),
@@ -83,22 +86,20 @@ class CustomerDraft {
       contactNumber: json['contactNumber'] as String? ?? '',
       remarks: json['remarks'] as String? ?? '',
       packageName: json['packageName'] as String? ?? '',
-      items: (json['items'] as List?)
-          ?.map((item) {
+      items:
+          (json['items'] as List?)?.map((item) {
             final map = Map<String, dynamic>.from(item as Map);
             return PackageItem(
               name: map['name'] as String? ?? '',
               amount: ((map['amountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
             );
-          })
-          .toList() ??
-      const [],
+          }).toList() ??
+          const [],
       dueDate:
           DateTime.tryParse(json['dueDate'] as String? ?? '') ??
           DateTime.now().add(const Duration(days: 10)),
       savedAt:
-          DateTime.tryParse(json['savedAt'] as String? ?? '') ??
-          DateTime.now(),
+          DateTime.tryParse(json['savedAt'] as String? ?? '') ?? DateTime.now(),
     );
   }
 }

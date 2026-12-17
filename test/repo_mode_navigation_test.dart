@@ -78,8 +78,7 @@ void main() {
         id: 'autoIdDiscountNotification',
         type: AppNotificationType.discountRequested,
         title: 'New discount request',
-        message:
-            'Maria Santos (CUS-0001) requested a ₱200.00 discount.',
+        message: 'Maria Santos (CUS-0001) requested a ₱200.00 discount.',
         audienceRole: 'admin',
         customerId: 'CUS-0001',
         requestId: 'autoIdRequest',

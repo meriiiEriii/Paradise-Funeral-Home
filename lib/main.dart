@@ -25,7 +25,6 @@ import 'screens/customer_view_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/delayed_accounts_screen.dart';
 import 'screens/drafts_screen.dart';
-import 'screens/admin_login_dialog.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/paid_accounts_screen.dart';
 import 'screens/payment_screen.dart';
@@ -635,44 +634,6 @@ class _HomeScreenState extends State<HomeScreen> {
     context.go(_pathFor(route));
   }
 
-  Future<void> _selectRole(AppRole role) async {
-    if (role == _user.role) {
-      _scaffoldKey.currentState?.closeDrawer();
-      return;
-    }
-
-    if (role == AppRole.staff) {
-      _scaffoldKey.currentState?.closeDrawer();
-      widget.session.viewAsStaff();
-      widget.store.setNotificationRole(AppRole.staff);
-      // Role switching always hides the sidebar.
-      if (mounted) setState(() => _sidebarOpen = false);
-      context.go('/dashboard');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            behavior: SnackBarBehavior.fixed,
-            content: Text('Switched to the staff view.'),
-          ),
-        );
-      }
-      return;
-    }
-
-    _scaffoldKey.currentState?.closeDrawer();
-    final unlocked = await showAdminLoginDialog(context, widget.session);
-    if (!mounted || !unlocked) return;
-    widget.store.setNotificationRole(widget.session.user?.role);
-    if (mounted) setState(() => _sidebarOpen = false);
-    context.go('/dashboard');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.fixed,
-        content: Text('Administrator access granted.'),
-      ),
-    );
-  }
-
   String _pathFor(String route) {
     switch (route) {
       case 'search':
@@ -883,7 +844,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       user: _user,
                       currentRoute: widget.currentRoute,
                       onNavigate: _navigate,
-                      onSelectRole: _selectRole,
                       isDark: isDark,
                       onToggleTheme: widget.onToggleTheme,
                     ),
@@ -917,7 +877,6 @@ class _HomeScreenState extends State<HomeScreen> {
         user: _user,
         currentRoute: widget.currentRoute,
         onNavigate: _navigate,
-        onSelectRole: _selectRole,
         isDark: isDark,
         onToggleTheme: widget.onToggleTheme,
       ),

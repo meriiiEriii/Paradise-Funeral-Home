@@ -8,7 +8,6 @@ class AppDrawer extends StatelessWidget {
   final AppUser user;
   final String currentRoute;
   final Function(String) onNavigate;
-  final ValueChanged<AppRole> onSelectRole;
   final bool isDark;
   final VoidCallback onToggleTheme;
 
@@ -17,7 +16,6 @@ class AppDrawer extends StatelessWidget {
     required this.user,
     required this.currentRoute,
     required this.onNavigate,
-    required this.onSelectRole,
     required this.isDark,
     required this.onToggleTheme,
   });
@@ -38,9 +36,6 @@ class AppDrawer extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
                 children: [
-                  _sectionLabel(context, 'Role'),
-                  _roleSwitcher(context),
-                  const SizedBox(height: 10),
                   _sectionLabel(context, 'Workspace'),
                   _drawerItem(
                     context,
@@ -388,88 +383,6 @@ class AppDrawer extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: accent,
                       shape: BoxShape.circle,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _roleSwitcher(BuildContext context) {
-    final palette = AppPalette.of(context);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 2),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: palette.surfaceAlt,
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: palette.border),
-      ),
-      child: Row(
-        children: [
-          _roleChip(context, AppRole.admin, Icons.shield_outlined),
-          _roleChip(context, AppRole.staff, Icons.badge_outlined),
-        ],
-      ),
-    );
-  }
-
-  Widget _roleChip(BuildContext context, AppRole role, IconData icon) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final palette = AppPalette.of(context);
-    final isActive = user.role == role;
-    final requiresLogin = role == AppRole.admin && !isActive;
-    final label = role == AppRole.admin ? 'Administrator' : 'Staff';
-
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => onSelectRole(role),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-            decoration: BoxDecoration(
-              color: isActive ? scheme.primary : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 15,
-                  color: isActive ? scheme.onPrimary : palette.muted,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: isActive
-                          ? scheme.onPrimary
-                          : scheme.onSurface.withValues(alpha: 0.8),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-                if (requiresLogin)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: Icon(
-                      Icons.lock_outline_rounded,
-                      size: 12,
-                      color: palette.muted,
                     ),
                   ),
               ],

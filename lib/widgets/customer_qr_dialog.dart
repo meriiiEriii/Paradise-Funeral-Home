@@ -77,9 +77,7 @@ class _CustomerQrDialogState extends State<_CustomerQrDialog> {
             Text(
               '${widget.customer.name} · ${widget.customer.id}',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.muted,
-              ),
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
             ),
             const SizedBox(height: 16),
             Container(

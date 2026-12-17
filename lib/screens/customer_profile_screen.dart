@@ -108,7 +108,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         _editItems.add(
           _EditItemEntry(
             name: item.name,
-            amount: item.amount > 0 ? item.amount.toStringAsFixed(2) : '',
+            amount: item.amount.toStringAsFixed(2),
           ),
         );
       }

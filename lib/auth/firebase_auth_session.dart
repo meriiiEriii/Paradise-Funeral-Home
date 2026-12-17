@@ -23,48 +23,28 @@ class FirebaseAuthSession extends AuthSession {
   bool _registering = false;
   bool _signingIn = false;
   bool _disposed = false;
-  bool _viewAsStaff = false;
 
-  FirebaseAuthSession({
-    fb.FirebaseAuth? auth,
-    FirebaseFirestore? db,
-  }) : _auth = auth ?? fb.FirebaseAuth.instance,
-       _db = db ?? FirebaseFirestore.instance;
+  FirebaseAuthSession({fb.FirebaseAuth? auth, FirebaseFirestore? db})
+    : _auth = auth ?? fb.FirebaseAuth.instance,
+      _db = db ?? FirebaseFirestore.instance;
 
   @override
   bool get isInitializing => _isInitializing;
 
   @override
-  AppUser? get user {
-    final account = _user;
-    if (account == null) return null;
-    if (_viewAsStaff && account.isAdmin) {
-      return account.copyWith(role: AppRole.staff);
-    }
-    return account;
-  }
+  AppUser? get user => _user;
 
   @override
   AppUser? get accountUser => _user;
-
-  @override
-  bool get isViewingAsStaff => _viewAsStaff && (_user?.isAdmin ?? false);
-
-  @override
-  void viewAsStaff() {
-    if (!(_user?.isAdmin ?? false) || _viewAsStaff) return;
-    _viewAsStaff = true;
-    if (!_disposed) notifyListeners();
-  }
 
   @override
   Future<void> initialize() async {
     try {
       final current = _auth.currentUser;
       if (current != null) {
-        final profile = await _loadProfile(current).timeout(
-          const Duration(seconds: 15),
-        );
+        final profile = await _loadProfile(
+          current,
+        ).timeout(const Duration(seconds: 15));
         if (profile.isApproved) {
           _user = profile;
         } else {
@@ -84,14 +64,12 @@ class FirebaseAuthSession extends AuthSession {
         if (_registering || _signingIn) return;
         try {
           if (fbUser == null) {
-            _viewAsStaff = false;
             _user = null;
           } else {
-            final profile = await _loadProfile(fbUser).timeout(
-              const Duration(seconds: 15),
-            );
+            final profile = await _loadProfile(
+              fbUser,
+            ).timeout(const Duration(seconds: 15));
             if (!profile.isApproved) {
-              _viewAsStaff = false;
               _user = null;
               if (_auth.currentUser?.uid == fbUser.uid) {
                 try {
@@ -101,7 +79,6 @@ class FirebaseAuthSession extends AuthSession {
                 }
               }
             } else if (_auth.currentUser?.uid == fbUser.uid) {
-              if (_user?.uid != profile.uid) _viewAsStaff = false;
               _user = profile;
             }
           }
@@ -141,13 +118,11 @@ class FirebaseAuthSession extends AuthSession {
         throw AuthException('Could not sign in. Please try again.');
       }
       if (!profile.isApproved) {
-        _viewAsStaff = false;
         _user = null;
         await _auth.signOut();
         if (!_disposed) notifyListeners();
         throw AuthException(_approvalMessage(profile));
       }
-      _viewAsStaff = false;
       _user = profile;
       if (!_disposed) notifyListeners();
     } on AuthException {
@@ -244,7 +219,6 @@ class FirebaseAuthSession extends AuthSession {
         rethrow;
       }
 
-      _viewAsStaff = false;
       if (isAdmin) {
         _user = AppUser(
           uid: fbUser.uid,
@@ -281,7 +255,6 @@ class FirebaseAuthSession extends AuthSession {
     try {
       await _auth.signOut();
     } finally {
-      _viewAsStaff = false;
       _user = null;
       if (!_disposed) notifyListeners();
     }

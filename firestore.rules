@@ -222,7 +222,11 @@ service cloud.firestore {
           && request.resource.data.balanceAfterCentavos >= 0
           && request.resource.data.note is string
           && request.resource.data.recordedBy.keys().hasOnly(['uid', 'email'])
-          && request.resource.data.recordedBy.uid == request.auth.uid
+          // The recorder is the person who made the payment - the staff
+          // member themself, or an administrator approving the staff
+          // member's payment request on their behalf.
+          && (request.resource.data.recordedBy.uid == request.auth.uid
+              || isAdmin())
           && request.resource.data.recordedBy.email is string
           && request.resource.data.recordedAt is timestamp
           && getAfter(/databases/$(database)/documents/customers/$(customerId)).data.lastPaymentId == paymentId

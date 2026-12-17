@@ -17,10 +17,7 @@ class PackageTemplate {
 
   double get total => items.fold(0.0, (sum, item) => sum + item.amount);
 
-  PackageTemplate copyWith({
-    String? name,
-    List<PackageItem>? items,
-  }) {
+  PackageTemplate copyWith({String? name, List<PackageItem>? items}) {
     return PackageTemplate(
       id: id,
       name: name ?? this.name,
@@ -34,7 +31,12 @@ class PackageTemplate {
       'id': id,
       'name': name,
       'items': items
-          .map((item) => {'name': item.name, 'amountCentavos': item.amountCentavos})
+          .map(
+            (item) => {
+              'name': item.name,
+              'amountCentavos': item.amountCentavos,
+            },
+          )
           .toList(),
       'createdAt': createdAt.toIso8601String(),
     };
@@ -45,16 +47,13 @@ class PackageTemplate {
       id: json['id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       items:
-          (json['items'] as List?)
-              ?.map((item) {
-                final map = Map<String, dynamic>.from(item as Map);
-                return PackageItem(
-                  name: map['name'] as String? ?? '',
-                  amount:
-                      ((map['amountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
-                );
-              })
-              .toList() ??
+          (json['items'] as List?)?.map((item) {
+            final map = Map<String, dynamic>.from(item as Map);
+            return PackageItem(
+              name: map['name'] as String? ?? '',
+              amount: ((map['amountCentavos'] as num?)?.toInt() ?? 0) / 100.0,
+            );
+          }).toList() ??
           const [],
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '') ??

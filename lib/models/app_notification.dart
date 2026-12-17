@@ -57,8 +57,7 @@ class AppNotification {
 
   bool isVisibleTo(AppUser user) {
     // New-customer announcements skip the person who created the record.
-    if (type == AppNotificationType.customerAdded &&
-        createdByUid == user.uid) {
+    if (type == AppNotificationType.customerAdded && createdByUid == user.uid) {
       return false;
     }
     if (recipientUid != null && recipientUid == user.uid) return true;

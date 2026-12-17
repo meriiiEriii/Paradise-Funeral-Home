@@ -18,7 +18,6 @@ const staffUser = AppUser(
 class FakeAuthSession extends AuthSession {
   AppUser? _user;
   bool _isInitializing;
-  bool _viewAsStaff = false;
 
   FakeAuthSession({AppUser? user, bool isInitializing = false})
     : _user = user,
@@ -34,27 +33,10 @@ class FakeAuthSession extends AuthSession {
   bool get isInitializing => _isInitializing;
 
   @override
-  AppUser? get user {
-    final account = _user;
-    if (account == null) return null;
-    if (_viewAsStaff && account.isAdmin) {
-      return account.copyWith(role: AppRole.staff);
-    }
-    return account;
-  }
+  AppUser? get user => _user;
 
   @override
   AppUser? get accountUser => _user;
-
-  @override
-  bool get isViewingAsStaff => _viewAsStaff && (_user?.isAdmin ?? false);
-
-  @override
-  void viewAsStaff() {
-    if (!(_user?.isAdmin ?? false) || _viewAsStaff) return;
-    _viewAsStaff = true;
-    notifyListeners();
-  }
 
   @override
   Future<void> initialize() async {
@@ -64,7 +46,6 @@ class FakeAuthSession extends AuthSession {
 
   @override
   Future<void> signIn({required String email, required String password}) async {
-    _viewAsStaff = false;
     _user = adminUser;
     notifyListeners();
   }
@@ -77,7 +58,6 @@ class FakeAuthSession extends AuthSession {
     AppRole role = AppRole.staff,
     String? accessCode,
   }) async {
-    _viewAsStaff = false;
     if (role.isAdmin) {
       _user = AppUser(
         uid: 'new-admin-uid',
@@ -94,7 +74,6 @@ class FakeAuthSession extends AuthSession {
 
   @override
   Future<void> signOut() async {
-    _viewAsStaff = false;
     _user = null;
     notifyListeners();
   }

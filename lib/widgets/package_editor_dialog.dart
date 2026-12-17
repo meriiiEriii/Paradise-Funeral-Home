@@ -115,7 +115,8 @@ class _PackageEditorDialogState extends State<_PackageEditorDialog> {
       if (itemName.isEmpty && amount <= 0) continue;
       if (itemName.isEmpty || amount <= 0) {
         setState(
-          () => _error = 'Every item needs a name and an amount greater '
+          () => _error =
+              'Every item needs a name and an amount greater '
               'than zero.',
         );
         return;
@@ -252,7 +253,8 @@ class _PackageEditorDialogState extends State<_PackageEditorDialog> {
                             key: Key('package-item-name-$i'),
                             controller: _itemNameCtrls[i],
                             textCapitalization: TextCapitalization.words,
-                            onChanged: (_) => _autoCapitalize(_itemNameCtrls[i]),
+                            onChanged: (_) =>
+                                _autoCapitalize(_itemNameCtrls[i]),
                             decoration: InputDecoration(
                               labelText: 'Item ${i + 1}',
                               hintText: 'e.g. Casket',
@@ -266,10 +268,9 @@ class _PackageEditorDialogState extends State<_PackageEditorDialog> {
                           child: TextFormField(
                             key: Key('package-item-amount-$i'),
                             controller: _itemAmountCtrls[i],
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Amount',
                               prefixText: '₱ ',

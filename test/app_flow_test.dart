@@ -1542,66 +1542,6 @@ void main() {
       expect(find.text('Welcome back'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-
-    testWidgets('admin switches to the staff view without a password', (
-      tester,
-    ) async {
-      final session = FakeAuthSession.admin();
-      await _pumpApp(tester, _seedStore(), session: session);
-
-      await _openSidebar(tester);
-      expect(find.text('Administrator'), findsOneWidget);
-      expect(find.text('Discount Approvals'), findsOneWidget);
-
-      // The role chip "Staff" sits above the "Staff" navigation item.
-      await tester.tap(find.text('Staff').first);
-      await tester.pumpAndSettle();
-      expect(session.isViewingAsStaff, isTrue);
-
-      expect(find.text('Discount Approvals'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('switching back to admin requires the login dialog', (
-      tester,
-    ) async {
-      final session = FakeAuthSession.admin();
-      await _pumpApp(tester, _seedStore(), session: session);
-
-      await _openSidebar(tester);
-      await tester.tap(find.text('Staff').first);
-      await tester.pumpAndSettle();
-
-      // Role switching hides the sidebar; reopen it to switch back.
-      await _openSidebar(tester);
-      await tester.tap(find.text('Administrator'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Administrator access'), findsOneWidget);
-
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'admin@cipms.test');
-      await tester.enterText(fields.at(1), 'Admin12345!');
-      await tester.tap(find.text('Unlock admin'));
-      await tester.pumpAndSettle();
-
-      expect(session.isViewingAsStaff, isFalse);
-      // Role switching hides the sidebar; reopen it.
-      await _openSidebar(tester);
-      expect(find.text('Discount Approvals'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('staff must sign in to reach the admin view', (tester) async {
-      await _pumpApp(tester, _seedStore(), session: FakeAuthSession.staff());
-
-      await _openSidebar(tester);
-      await tester.tap(find.text('Administrator'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Administrator access'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
   });
 
   group('Completed / Archive list', () {

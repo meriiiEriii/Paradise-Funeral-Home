@@ -8,20 +8,11 @@ abstract class AuthSession extends ChangeNotifier {
   /// True until the first authentication state has been resolved.
   bool get isInitializing;
 
-  /// The user whose role the interface should use. This mirrors the signed-in
-  /// account unless an administrator has temporarily switched to the staff
-  /// view from the sidebar.
+  /// The signed-in account.
   AppUser? get user;
 
-  /// The actual signed-in account, unaffected by any staff-view override.
+  /// The actual signed-in account (the same as [user]).
   AppUser? get accountUser;
-
-  /// True when an administrator is previewing the staff view.
-  bool get isViewingAsStaff;
-
-  /// Lowers the interface to the staff role. Only an administrator account
-  /// may do this, and it never needs a password.
-  void viewAsStaff();
 
   /// Starts listening to authentication state changes.
   Future<void> initialize();

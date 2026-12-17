@@ -2,8 +2,7 @@
 ///
 /// This is the Firebase Hosting URL of the deployed Flutter web build.
 /// Update it if you deploy the portal under a custom domain.
-const String kCustomerPortalBaseUrl =
-    'https://management-system-6aefa.web.app';
+const String kCustomerPortalBaseUrl = 'https://management-system-6aefa.web.app';
 
 /// Secret mixed into the customer view key so that people who only know a
 /// customer ID cannot guess the receipt link.

@@ -139,7 +139,6 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await openRoute('Staff');
     await openRoute('Discount Approvals');
     await openRoute('Delayed Accounts');
     await openRoute('Completed / Archive');
@@ -201,7 +200,6 @@ void main() {
     }
 
     await openRoute('Masterlist');
-    await openRoute('Staff');
     await openRoute('Discount Approvals');
     await openRoute('Delayed Accounts');
     await openRoute('Completed / Archive');
@@ -273,7 +271,6 @@ void main() {
     }
 
     await openRoute('Masterlist');
-    await openRoute('Staff');
     await openRoute('Discount Approvals');
     await openRoute('Delayed Accounts');
     await openRoute('Completed / Archive');

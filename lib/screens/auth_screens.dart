@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../auth/app_user.dart';
@@ -63,8 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const AuthHeader(
             icon: Icons.lock_outline_rounded,
             title: 'Welcome back',
-            subtitle:
-                'Sign in to the Paradise Funeral Home management system.',
+            subtitle: 'Sign in to the Paradise Funeral Home management system.',
           ),
           const SizedBox(height: 24),
           Form(
