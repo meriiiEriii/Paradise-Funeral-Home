@@ -1512,6 +1512,17 @@ class FirestoreCustomerRepository implements CustomerRepository {
   @override
   Future<void> rejectStaff(String uid) => _reviewStaff(uid, 'rejected');
 
+  @override
+  Future<void> setStaffActive(String uid, bool active) async {
+    _requireUser();
+    await _run(() async {
+      await _firestore.collection(kUsersCollection).doc(uid).update({
+        'active': active,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
   Future<void> _reviewStaff(String uid, String status) async {
     final user = _requireUser();
     await _run(() async {
@@ -1578,6 +1589,8 @@ class FirestoreCustomerRepository implements CustomerRepository {
       name: (data['name'] as String?)?.trim() ?? '',
       email: (data['email'] as String?)?.trim() ?? '',
       requestedAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.now(),
+      // Missing flag = active: accounts created before the flag existed.
+      active: data['active'] as bool? ?? true,
     );
   }
 

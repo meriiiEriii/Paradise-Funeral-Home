@@ -312,6 +312,8 @@ class FirebaseAuthSession extends AuthSession {
       approvalStatus: ApprovalStatusX.fromValue(
         data['approvalStatus'] as String?,
       ),
+      // Missing flag = active: accounts created before the flag existed.
+      active: data['active'] as bool? ?? true,
     );
   }
 

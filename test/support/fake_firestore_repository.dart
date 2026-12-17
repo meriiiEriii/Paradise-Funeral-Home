@@ -372,6 +372,14 @@ class FakeFirestoreRepository implements CustomerRepository {
   }
 
   @override
+  Future<void> setStaffActive(String uid, bool active) async {
+    final index = staffList.indexWhere((r) => r.uid == uid);
+    if (index == -1) return;
+    staffList[index] = staffList[index].copyWith(active: active);
+    Future.microtask(_emitStaffList);
+  }
+
+  @override
   Stream<List<PackageTemplate>> watchPackageTemplates() async* {
     yield List.of(packageTemplates);
     yield* _packageTemplatesController.stream.map((list) => List.of(list));

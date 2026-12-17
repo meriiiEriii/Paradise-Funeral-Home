@@ -9,7 +9,6 @@ import '../theme/app_theme.dart';
 import '../widgets/customer_table.dart';
 import '../widgets/filter_toolbar.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/stat_card.dart';
 
 class DashboardScreen extends StatefulWidget {
   final CustomerStore store;
@@ -31,7 +30,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
   String _statusFilter = 'all';
-  DateTime? _dateAddedFilter;
+  DateTime? _dateAddedFrom;
+  DateTime? _dateAddedTo;
   DateTime? _dueDateFilter;
   bool _sortAscending = true;
   int? _sortColumnIndex;
@@ -41,7 +41,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   bool get _hasActiveFilters =>
       _statusFilter != 'all' ||
-      _dateAddedFilter != null ||
+      _dateAddedFrom != null ||
+      _dateAddedTo != null ||
       _dueDateFilter != null;
 
   bool _sameDay(DateTime a, DateTime b) =>
@@ -103,8 +104,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
           }
           break;
       }
-      if (_dateAddedFilter != null &&
-          !_sameDay(c.dateAdded, _dateAddedFilter!)) {
+      if (_dateAddedFrom != null &&
+          c.dateAdded.isBefore(
+            DateTime(
+              _dateAddedFrom!.year,
+              _dateAddedFrom!.month,
+              _dateAddedFrom!.day,
+            ),
+          )) {
+        return false;
+      }
+      if (_dateAddedTo != null &&
+          c.dateAdded.isAfter(
+            DateTime(
+              _dateAddedTo!.year,
+              _dateAddedTo!.month,
+              _dateAddedTo!.day,
+              23,
+              59,
+              59,
+            ),
+          )) {
         return false;
       }
       if (_dueDateFilter != null && !_sameDay(c.dueDate, _dueDateFilter!)) {
@@ -351,58 +371,134 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildStatsRow(CustomerStore store) {
+    final theme = Theme.of(context);
     final scheme = Theme.of(context).colorScheme;
     final palette = AppPalette.of(context);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // One row of four compact cards on desktop; 2x2 on very narrow
-        // screens where a single row cannot fit.
-        final columns = constraints.maxWidth >= 500 ? 4 : 2;
-        const gap = 10.0;
-        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+    // One line of six small squares; the four status squares are clickable
+    // filters (tap to filter, tap again to clear).
+    Widget square({
+      required String label,
+      required String value,
+      required IconData icon,
+      required Color accent,
+      String? statusKey,
+    }) {
+      final selected = statusKey != null && _statusFilter == statusKey;
+      return Material(
+        color: selected ? palette.brandSoft : theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: statusKey == null
+              ? null
+              : () => setState(() {
+                  _statusFilter = selected ? 'all' : statusKey;
+                }),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: selected
+                    ? scheme.primary.withValues(alpha: 0.5)
+                    : palette.border,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 13, color: accent),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: palette.muted,
+                          fontSize: 9.5,
+                          letterSpacing: 0.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
-        final cards = [
-          StatCard(
-            label: 'Unpaid',
-            value: '${store.unpaidCount}',
-            caption: "Haven't paid anything yet",
-            icon: Icons.groups_2_outlined,
-            accent: scheme.primary,
-          ),
-          StatCard(
-            label: 'Revenue',
-            value: '₱${formatNumber(store.totalRevenue.round())}',
-            caption: 'Across active accounts',
-            icon: Icons.trending_up_rounded,
-            accent: palette.accent,
-          ),
-          StatCard(
-            label: 'Delayed',
-            value: '${store.overdueCount}',
-            caption: store.overdueCount == 0
-                ? 'All accounts on schedule'
-                : 'Requires follow-up',
-            icon: Icons.warning_amber_rounded,
-            accent: palette.danger,
-          ),
-          StatCard(
-            label: 'Pending approval',
-            value: '${store.paidCustomerCount}',
-            caption: 'Fully paid, not archived yet',
-            icon: Icons.verified_outlined,
-            accent: palette.success,
-          ),
-        ];
+    final squares = [
+      square(
+        label: 'Receivables',
+        value: formatNumber(store.receivablesTotal.round()),
+        icon: Icons.request_quote_rounded,
+        accent: scheme.primary,
+      ),
+      square(
+        label: 'Sales',
+        value: formatNumber(store.totalSales.round()),
+        icon: Icons.trending_up_rounded,
+        accent: palette.success,
+      ),
+      square(
+        label: 'Unpaid',
+        value: '${store.unpaidCount}',
+        icon: Icons.groups_2_outlined,
+        accent: scheme.primary,
+        statusKey: 'unpaid',
+      ),
+      square(
+        label: 'Partial Paid',
+        value: '${store.partialCount}',
+        icon: Icons.percent_rounded,
+        accent: palette.purple,
+        statusKey: 'partial',
+      ),
+      square(
+        label: 'Delayed',
+        value: '${store.overdueCount}',
+        icon: Icons.warning_amber_rounded,
+        accent: palette.danger,
+        statusKey: 'delayed',
+      ),
+      square(
+        label: 'Pending approval',
+        value: '${store.paidCustomerCount}',
+        icon: Icons.verified_outlined,
+        accent: palette.warning,
+        statusKey: 'pending',
+      ),
+    ];
 
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final card in cards) SizedBox(width: width, child: card),
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var index = 0; index < squares.length; index++) ...[
+            if (index > 0) const SizedBox(width: 8),
+            SizedBox(width: 150, child: squares[index]),
           ],
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -414,28 +510,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
       onClearSearch: () => setState(() => _searchQuery = ''),
       filtersActive: _hasActiveFilters,
       panelControls: [
-        FilterDropdown(
-          value: _statusFilter,
-          icon: Icons.flag_outlined,
-          items: const [
-            ('all', 'Status'),
-            ('unpaid', 'Unpaid'),
-            ('partial', 'Partial Paid'),
-            ('delayed', 'Delayed'),
-            ('pending', 'Pending approval'),
-          ],
-          onChanged: (value) => setState(() => _statusFilter = value),
-        ),
         FilterDateChip(
-          label: _dateAddedFilter == null
-              ? 'Date added'
-              : 'Added ${_formatDate(_dateAddedFilter!)}'.replaceAll(
+          label: _dateAddedFrom == null
+              ? 'From'
+              : 'From ${_formatDate(_dateAddedFrom!)}'.replaceAll(
                   ' ',
                   '\u00A0',
                 ),
-          selected: _dateAddedFilter != null,
-          onTap: () => _pickDate(isDueDate: false),
-          onClear: () => setState(() => _dateAddedFilter = null),
+          selected: _dateAddedFrom != null,
+          onTap: () => _pickDateAdded(isFrom: true),
+          onClear: () => setState(() => _dateAddedFrom = null),
+        ),
+        FilterDateChip(
+          label: _dateAddedTo == null
+              ? 'To'
+              : 'To ${_formatDate(_dateAddedTo!)}'.replaceAll(' ', '\u00A0'),
+          selected: _dateAddedTo != null,
+          onTap: () => _pickDateAdded(isFrom: false),
+          onClear: () => setState(() => _dateAddedTo = null),
         ),
         FilterDateChip(
           label: _dueDateFilter == null
@@ -449,7 +541,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           TextButton(
             onPressed: () => setState(() {
               _statusFilter = 'all';
-              _dateAddedFilter = null;
+              _dateAddedFrom = null;
+              _dateAddedTo = null;
               _dueDateFilter = null;
             }),
             child: const Text('Clear'),
@@ -458,23 +551,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Future<void> _pickDate({required bool isDueDate}) async {
+  Future<void> _pickDateAdded({required bool isFrom}) async {
+    final current = isFrom ? _dateAddedFrom : _dateAddedTo;
     final picked = await showDatePicker(
       context: context,
-      initialDate: isDueDate
-          ? (_dueDateFilter ?? DateTime.now())
-          : (_dateAddedFilter ?? DateTime.now()),
+      initialDate: current ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
     if (picked == null) return;
     setState(() {
-      if (isDueDate) {
-        _dueDateFilter = picked;
+      if (isFrom) {
+        _dateAddedFrom = picked;
       } else {
-        _dateAddedFilter = picked;
+        _dateAddedTo = picked;
       }
     });
+  }
+
+  Future<void> _pickDate({required bool isDueDate}) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDateFilter ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked == null) return;
+    setState(() => _dueDateFilter = picked);
   }
 
   Widget _buildBody(List<Customer> customers) {

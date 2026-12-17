@@ -74,6 +74,13 @@ class AppSidebar extends StatelessWidget {
                       if (user.isAdmin)
                         _navItem(
                           context,
+                          Icons.inventory_2_outlined,
+                          'Packages',
+                          'packages',
+                        ),
+                      if (user.isAdmin)
+                        _navItem(
+                          context,
                           Icons.approval_outlined,
                           'Discount Approvals',
                           'approvals',

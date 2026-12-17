@@ -117,6 +117,9 @@ abstract class CustomerRepository {
 
   Future<void> rejectStaff(String uid);
 
+  /// Deactivates (or reactivates) a staff account. Administrator only.
+  Future<void> setStaffActive(String uid, bool active);
+
   /// The admin's overdue reminder schedule, shared by every session.
   Stream<OverdueReminderConfig> watchReminderSettings();
 

@@ -247,6 +247,22 @@ class CustomerStore extends ChangeNotifier {
   int get unpaidCount =>
       _customers.where((c) => c.customerStatus == CustomerStatus.unpaid).length;
 
+  /// Accounts that have paid part of the total.
+  int get partialCount => _customers
+      .where((c) => c.customerStatus == CustomerStatus.partial)
+      .length;
+
+  /// Total collected payments across every account, including archived
+  /// ones - the money actually earned.
+  double get totalSales => _customers.fold(0.0, (sum, c) => sum + c.amountPaid);
+
+  /// What is still owed on accounts that are not archived yet.
+  double get receivablesTotal => [
+    ...activeCustomers,
+    ...delayedCustomers,
+    ...paidCustomers,
+  ].fold(0.0, (sum, c) => sum + c.remainingBalance);
+
   double get totalRevenue => [
     ...activeCustomers,
     ...delayedCustomers,
@@ -1481,6 +1497,32 @@ class CustomerStore extends ChangeNotifier {
     }
     _staffRequests.removeWhere((request) => request.uid == uid);
     notifyListeners();
+  }
+
+  /// Deactivates (or reactivates) a staff account. A deactivated staff
+  /// member is signed out on their next app start and loses data access
+  /// immediately through the security rules. Administrator only.
+  Future<void> setStaffActive(String uid, bool active) async {
+    final repository = _repository;
+    if (repository == null) {
+      final index = _staffList.indexWhere((s) => s.uid == uid);
+      if (index != -1) {
+        _staffList[index] = _staffList[index].copyWith(active: active);
+        notifyListeners();
+      }
+      return;
+    }
+    try {
+      await repository.setStaffActive(uid, active);
+      final index = _staffList.indexWhere((s) => s.uid == uid);
+      if (index != -1) {
+        _staffList[index] = _staffList[index].copyWith(active: active);
+        notifyListeners();
+      }
+    } catch (error) {
+      debugPrint('Setting the staff account active state failed: $error');
+      rethrow;
+    }
   }
 
   @override

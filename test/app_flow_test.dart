@@ -909,9 +909,11 @@ void main() {
       expect(store.packageTemplates.first.name, 'Package 1');
       expect(find.text('Package 1'), findsOneWidget);
 
-      // Selecting prefills the item rows.
+      // Selecting prefills the item rows - names only, no per-item prices.
       expect(find.text('Casket'), findsOneWidget);
-      expect(find.text('15000.00'), findsOneWidget);
+      expect(find.text('15000.00'), findsNothing);
+      // The package total reflects the item's price.
+      expect(find.textContaining('15,000'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 
@@ -945,7 +947,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Urn'), findsOneWidget);
-      expect(find.text('8000.00'), findsOneWidget);
+      // Pre-made package items show names only - never the per-item price.
+      expect(find.text('8000.00'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });
@@ -1352,21 +1355,23 @@ void main() {
       // The panel opens on the filter icon and closes on a tap outside.
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
-      expect(find.text('Status'), findsOneWidget);
-      expect(find.text('Date added'), findsOneWidget);
+      expect(find.text('From'), findsOneWidget);
+      expect(find.text('To'), findsOneWidget);
       expect(find.text('Due date'), findsOneWidget);
 
-      await tester.tapAt(const Offset(20, 500));
+      // Tapping the app bar (outside the toolbar) closes the panel without
+      // navigating away.
+      await tester.tapAt(const Offset(1200, 40));
       await tester.pumpAndSettle();
-      expect(find.text('Status'), findsNothing);
+      expect(find.text('From'), findsNothing);
 
       // Pressing the icon again also closes the panel.
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
-      expect(find.text('Status'), findsOneWidget);
+      expect(find.text('From'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
-      expect(find.text('Status'), findsNothing);
+      expect(find.text('From'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -1397,19 +1402,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('staff page shows requests and staff list tabs', (
-      tester,
-    ) async {
+    testWidgets('staff page shows active and inactive tabs', (tester) async {
       await _pumpApp(tester, _seedStore(), initialLocation: '/staff-requests');
 
       expect(find.text('Staff'), findsWidgets);
-      expect(find.text('Staff Requests (0)'), findsOneWidget);
-      expect(find.text('Staff List (0)'), findsOneWidget);
-      expect(find.text('No pending staff accounts'), findsOneWidget);
+      expect(find.text('Active (0)'), findsOneWidget);
+      expect(find.text('Inactive (0)'), findsOneWidget);
+      expect(find.text('No active staff accounts'), findsOneWidget);
 
-      await tester.tap(find.text('Staff List (0)'));
+      await tester.tap(find.text('Inactive (0)'));
       await tester.pumpAndSettle();
-      expect(find.text('No staff yet'), findsOneWidget);
+      expect(find.text('No inactive accounts'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1463,7 +1466,7 @@ void main() {
       await tester.tap(find.text('New staff registration'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Staff Requests (0)'), findsOneWidget);
+      expect(find.text('Active (0)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -1521,8 +1524,8 @@ void main() {
       await tester.tap(find.text('New staff registration'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Staff Requests (0)'), findsOneWidget);
-      expect(find.text('Staff List (0)'), findsOneWidget);
+      expect(find.text('Active (0)'), findsOneWidget);
+      expect(find.text('Inactive (0)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -2273,13 +2276,15 @@ void main() {
       final store = _seedStore();
       await _pumpApp(tester, store);
 
-      // The stat cards carry the new names.
-      expect(find.text('PENDING APPROVAL'), findsOneWidget);
-      expect(find.text('DELAYED'), findsOneWidget);
+      // The six stat squares carry the new names.
+      expect(find.text('Receivables'), findsOneWidget);
+      expect(find.text('Sales'), findsOneWidget);
+      expect(find.text('Unpaid'), findsOneWidget);
+      // Partial Paid and Delayed appear twice: the square and the badge.
+      expect(find.text('Partial Paid'), findsNWidgets(2));
+      expect(find.text('Delayed'), findsNWidgets(2));
+      expect(find.text('Pending approval'), findsOneWidget);
       // The status column shows how the account is paid.
-      expect(find.text('Partial Paid'), findsOneWidget);
-      expect(find.text('Delayed'), findsOneWidget);
-      // The seeded settled account is fully paid.
       expect(find.text('Fully Paid'), findsOneWidget);
       expect(find.text('Paid'), findsNothing);
     });
@@ -2311,8 +2316,10 @@ void main() {
       await store.requestPayment('CUS-0002', 2000);
       await _pumpApp(tester, store);
 
-      expect(find.text('Pending approval'), findsOneWidget);
-      expect(find.text('Delayed'), findsNothing);
+      // The square and the badge both read "Pending approval"; the square
+      // for Delayed is still there but the badge is gone.
+      expect(find.text('Pending approval'), findsNWidgets(2));
+      expect(find.text('Delayed'), findsOneWidget);
     });
 
     testWidgets('approved accounts leave the dashboard', (tester) async {
@@ -2403,7 +2410,8 @@ void main() {
       await tester.tap(find.byIcon(Icons.tune_rounded));
       await tester.pumpAndSettle();
       expect(find.text('Status'), findsOneWidget);
-      expect(find.text('Date added'), findsOneWidget);
+      expect(find.text('From'), findsOneWidget);
+      expect(find.text('To'), findsOneWidget);
       expect(find.text('Due date'), findsOneWidget);
     });
 

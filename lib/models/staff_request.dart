@@ -1,19 +1,29 @@
 import '../auth/app_user.dart';
 
-/// A staff account that has registered and is waiting for administrator
-/// approval before it can sign in.
+/// A staff account. [active] is false when the administrator has
+/// deactivated the account - a deactivated staff member cannot sign in.
 class StaffRequest {
   final String uid;
   final String name;
   final String email;
   final DateTime requestedAt;
+  final bool active;
 
   const StaffRequest({
     required this.uid,
     required this.name,
     required this.email,
     required this.requestedAt,
+    this.active = true,
   });
+
+  StaffRequest copyWith({bool? active}) => StaffRequest(
+    uid: uid,
+    name: name,
+    email: email,
+    requestedAt: requestedAt,
+    active: active ?? this.active,
+  );
 
   Map<String, dynamic> toJson() {
     return {
@@ -21,6 +31,7 @@ class StaffRequest {
       'name': name,
       'email': email,
       'requestedAt': requestedAt.toIso8601String(),
+      'active': active,
     };
   }
 
@@ -32,6 +43,7 @@ class StaffRequest {
       requestedAt:
           DateTime.tryParse(json['requestedAt'] as String? ?? '') ??
           DateTime.now(),
+      active: json['active'] as bool? ?? true,
     );
   }
 

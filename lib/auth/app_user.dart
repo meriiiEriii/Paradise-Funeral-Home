@@ -39,23 +39,32 @@ class AppUser {
   final AppRole role;
   final ApprovalStatus approvalStatus;
 
+  /// False when the administrator has deactivated this account. Missing
+  /// flag = active: accounts created before the flag existed.
+  final bool active;
+
   const AppUser({
     required this.uid,
     required this.name,
     required this.email,
     required this.role,
     this.approvalStatus = ApprovalStatus.approved,
+    this.active = true,
   });
 
   bool get isAdmin => role.isAdmin;
 
   bool get isApproved => approvalStatus.isApproved;
 
+  /// True when the account may sign in and use the system.
+  bool get isActive => active;
+
   AppUser copyWith({
     String? name,
     String? email,
     AppRole? role,
     ApprovalStatus? approvalStatus,
+    bool? active,
   }) {
     return AppUser(
       uid: uid,
@@ -63,6 +72,7 @@ class AppUser {
       email: email ?? this.email,
       role: role ?? this.role,
       approvalStatus: approvalStatus ?? this.approvalStatus,
+      active: active ?? this.active,
     );
   }
 }

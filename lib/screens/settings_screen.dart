@@ -37,6 +37,8 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  /// The slider's live position; the app-wide scale follows on release.
+  double _textScaleDraft = 1.15;
   late bool _emailNotifications;
   late bool _inAppNotifications;
   late final List<OverdueReminderDay> _reminderDays;
@@ -46,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _textScaleDraft = widget.textScale;
     _emailNotifications = widget.preferences?.loadEmailNotifications() ?? true;
     _inAppNotifications = widget.preferences?.loadInAppNotifications() ?? true;
     final stored = widget.store.reminderConfig.days.isNotEmpty
@@ -217,13 +220,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         Expanded(
                           child: Slider(
-                            value: widget.textScale,
+                            // The thumb moves live; the whole-app rebuild
+                            // happens on release so dragging never lags.
+                            value: _textScaleDraft,
                             min: 1.0,
-                            max: 1.3,
-                            divisions: 6,
-                            label: '${(widget.textScale * 100).round()}%',
-                            onChanged: (value) =>
-                                widget.onTextScaleChanged(value),
+                            max: 1.35,
+                            divisions: 7,
+                            label: '${(_textScaleDraft * 100).round()}%',
+                            onChanged: (value) {
+                              if (value == _textScaleDraft) return;
+                              setState(() => _textScaleDraft = value);
+                            },
+                            onChangeEnd: (value) {
+                              _textScaleDraft = value;
+                              widget.onTextScaleChanged(value);
+                            },
                           ),
                         ),
                         SizedBox(
@@ -237,7 +248,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         SizedBox(
                           width: 46,
                           child: Text(
-                            '${(widget.textScale * 100).round()}%',
+                            '${(_textScaleDraft * 100).round()}%',
                             textAlign: TextAlign.right,
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: palette.muted,

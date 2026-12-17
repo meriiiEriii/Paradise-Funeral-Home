@@ -79,7 +79,7 @@ void main() {
 
     expect(find.text('Paradise Funeral Home'), findsWidgets);
     expect(find.text('Maria Santos'), findsOneWidget);
-    expect(find.text('UNPAID'), findsOneWidget);
+    expect(find.text('Unpaid'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -285,7 +285,7 @@ void main() {
   testWidgets('Dashboard handles a short desktop window', (tester) async {
     await _pumpApp(tester, const Size(1000, 480));
 
-    expect(find.text('UNPAID'), findsOneWidget);
+    expect(find.text('Unpaid'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

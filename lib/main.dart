@@ -28,6 +28,7 @@ import 'screens/drafts_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/paid_accounts_screen.dart';
 import 'screens/payment_screen.dart';
+import 'screens/packages_screen.dart';
 import 'screens/payments_screen.dart';
 import 'screens/payment_request_detail_screen.dart';
 import 'screens/search_customer_screen.dart';
@@ -167,7 +168,9 @@ class _CIPMSAppState extends State<CIPMSApp> {
         }
 
         final adminOnly =
-            location == '/approvals' || location == '/staff-requests';
+            location == '/approvals' ||
+            location == '/packages' ||
+            location == '/staff-requests';
         if (adminOnly && !user.isAdmin) {
           return '/dashboard';
         }
@@ -258,6 +261,19 @@ class _CIPMSAppState extends State<CIPMSApp> {
                   canEdit: session.user?.isAdmin ?? false,
                 ),
               ),
+            ),
+            GoRoute(
+              path: '/packages',
+              pageBuilder: (context, state) {
+                final user = session.user;
+                if (user == null || !user.isAdmin) {
+                  return _shellPage(state, const SizedBox.shrink());
+                }
+                return _shellPage(
+                  state,
+                  PackagesScreen(store: store, user: user),
+                );
+              },
             ),
             GoRoute(
               path: '/approvals',
@@ -646,6 +662,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return '/paid';
       case 'completed':
         return '/completed';
+      case 'packages':
+        return '/packages';
       case 'approvals':
         return '/approvals';
       case 'payments':
@@ -679,6 +697,8 @@ class _HomeScreenState extends State<HomeScreen> {
             : 'Paid (Pending admin approvals)';
       case 'completed':
         return 'Completed / Archive';
+      case 'packages':
+        return 'Packages';
       case 'approvals':
         return 'Discount Approvals';
       case 'payments':

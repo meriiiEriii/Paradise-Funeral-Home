@@ -20,7 +20,8 @@ class SearchCustomerScreen extends StatefulWidget {
 class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
   final _searchCtrl = TextEditingController();
   String _statusFilter = 'all';
-  DateTime? _dateAddedFilter;
+  DateTime? _dateAddedFrom;
+  DateTime? _dateAddedTo;
   DateTime? _dueDateFilter;
   List<Customer> _results = [];
   bool _sortAscending = true;
@@ -28,7 +29,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
 
   bool get _hasActiveFilters =>
       _statusFilter != 'all' ||
-      _dateAddedFilter != null ||
+      _dateAddedFrom != null ||
+      _dateAddedTo != null ||
       _dueDateFilter != null;
 
   bool _sameDay(DateTime a, DateTime b) =>
@@ -80,8 +82,27 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
           widget.store.statusFor(c).name != _statusFilter) {
         return false;
       }
-      if (_dateAddedFilter != null &&
-          !_sameDay(c.dateAdded, _dateAddedFilter!)) {
+      if (_dateAddedFrom != null &&
+          c.dateAdded.isBefore(
+            DateTime(
+              _dateAddedFrom!.year,
+              _dateAddedFrom!.month,
+              _dateAddedFrom!.day,
+            ),
+          )) {
+        return false;
+      }
+      if (_dateAddedTo != null &&
+          c.dateAdded.isAfter(
+            DateTime(
+              _dateAddedTo!.year,
+              _dateAddedTo!.month,
+              _dateAddedTo!.day,
+              23,
+              59,
+              59,
+            ),
+          )) {
         return false;
       }
       if (_dueDateFilter != null && !_sameDay(c.dueDate, _dueDateFilter!)) {
@@ -211,17 +232,30 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
           },
         ),
         FilterDateChip(
-          label: _dateAddedFilter == null
-              ? 'Date added'
-              : 'Added ${_formatDate(_dateAddedFilter!)}'.replaceAll(
+          label: _dateAddedFrom == null
+              ? 'From'
+              : 'From ${_formatDate(_dateAddedFrom!)}'.replaceAll(
                   ' ',
                   '\u00A0',
                 ),
-          selected: _dateAddedFilter != null,
-          onTap: () => _pickDate(isDueDate: false),
+          selected: _dateAddedFrom != null,
+          onTap: () => _pickRangeDate(isFrom: true),
           onClear: () {
             setState(() {
-              _dateAddedFilter = null;
+              _dateAddedFrom = null;
+              _applyFilters();
+            });
+          },
+        ),
+        FilterDateChip(
+          label: _dateAddedTo == null
+              ? 'To'
+              : 'To ${_formatDate(_dateAddedTo!)}'.replaceAll(' ', '\u00A0'),
+          selected: _dateAddedTo != null,
+          onTap: () => _pickRangeDate(isFrom: false),
+          onClear: () {
+            setState(() {
+              _dateAddedTo = null;
               _applyFilters();
             });
           },
@@ -244,7 +278,8 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
             onPressed: () {
               setState(() {
                 _statusFilter = 'all';
-                _dateAddedFilter = null;
+                _dateAddedFrom = null;
+                _dateAddedTo = null;
                 _dueDateFilter = null;
                 _applyFilters();
               });
@@ -255,22 +290,35 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
     );
   }
 
-  Future<void> _pickDate({required bool isDueDate}) async {
+  Future<void> _pickRangeDate({required bool isFrom}) async {
+    final current = isFrom ? _dateAddedFrom : _dateAddedTo;
     final picked = await showDatePicker(
       context: context,
-      initialDate: isDueDate
-          ? (_dueDateFilter ?? DateTime.now())
-          : (_dateAddedFilter ?? DateTime.now()),
+      initialDate: current ?? DateTime.now(),
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
     if (picked == null) return;
     setState(() {
-      if (isDueDate) {
-        _dueDateFilter = picked;
+      if (isFrom) {
+        _dateAddedFrom = picked;
       } else {
-        _dateAddedFilter = picked;
+        _dateAddedTo = picked;
       }
+      _applyFilters();
+    });
+  }
+
+  Future<void> _pickDate({required bool isDueDate}) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDateFilter ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2035),
+    );
+    if (picked == null) return;
+    setState(() {
+      _dueDateFilter = picked;
       _applyFilters();
     });
   }

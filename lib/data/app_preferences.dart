@@ -105,12 +105,12 @@ class AppPreferences {
       debugPrint('Could not read the saved text size: $error');
       return 1.15;
     }
-    return stored.clamp(1.0, 1.3);
+    return stored.clamp(1.0, 1.35);
   }
 
   Future<void> saveTextScale(double scale) async {
     try {
-      await _prefs.setDouble(_textScaleKey, scale.clamp(1.0, 1.3));
+      await _prefs.setDouble(_textScaleKey, scale.clamp(1.0, 1.35));
     } catch (error) {
       debugPrint('Could not persist the text size preference: $error');
     }

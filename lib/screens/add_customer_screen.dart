@@ -757,12 +757,18 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   }
 
   /// Staff using a pre-made package cannot edit its items — only admins can.
-  bool get _itemsReadOnly => !widget.isAdmin && _selectedTemplateId.isNotEmpty;
+  /// A pre-made package was selected: the customer's item list shows the
+  /// item names with a minus button each - never the per-item prices,
+  /// which only the administrator sees in the Packages tab.
+  bool get _isPremadePackage => _selectedTemplateId.isNotEmpty;
+
+  bool get _itemsReadOnly => _isPremadePackage;
 
   Widget _buildItemRow(int index) {
     final item = _items[index];
     final palette = AppPalette.of(context);
     final readOnly = _itemsReadOnly;
+    final premade = _isPremadePackage;
 
     final nameField = TextFormField(
       controller: item.nameCtrl,
@@ -778,23 +784,29 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       validator: (v) => (v?.trim().isEmpty ?? true) ? 'Required' : null,
     );
 
-    final amountField = TextFormField(
-      controller: item.amountCtrl,
-      readOnly: readOnly,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(labelText: 'Amount', prefixText: '₱ '),
-      onChanged: (_) => setState(() {}),
-      validator: (v) {
-        if (v?.trim().isEmpty ?? true) return 'Required';
-        final val = double.tryParse(v!);
-        if (val == null || val <= 0) return 'Invalid';
-        return null;
-      },
-    );
+    // A pre-made package shows only the item names - the per-item prices
+    // stay private to the administrator's Packages tab.
+    final amountField = premade
+        ? null
+        : TextFormField(
+            controller: item.amountCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Amount',
+              prefixText: '\u20B1 ',
+            ),
+            onChanged: (_) => setState(() {}),
+            validator: (v) {
+              if (v?.trim().isEmpty ?? true) return 'Required';
+              final val = double.tryParse(v!);
+              if (val == null || val < 0) return 'Invalid';
+              return null;
+            },
+          );
 
-    final removeButton = _items.length > 1 && !readOnly
+    final removeButton = premade || (_items.length > 1 && !readOnly)
         ? IconButton(
-            tooltip: 'Remove item',
+            tooltip: 'Remove item from package',
             icon: Icon(
               Icons.remove_circle_outline_rounded,
               color: palette.danger,
@@ -808,6 +820,19 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       padding: const EdgeInsets.only(bottom: 10),
       child: LayoutBuilder(
         builder: (context, constraints) {
+          if (premade) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: nameField),
+                if (removeButton != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4, top: 6),
+                    child: removeButton,
+                  ),
+              ],
+            );
+          }
           if (constraints.maxWidth < 380) {
             return Column(
               children: [
@@ -816,7 +841,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: amountField),
+                    Expanded(child: amountField!),
                     if (removeButton != null)
                       Padding(
                         padding: const EdgeInsets.only(left: 4, top: 6),
@@ -832,7 +857,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
             children: [
               Expanded(flex: 3, child: nameField),
               const SizedBox(width: 8),
-              Expanded(flex: 2, child: amountField),
+              Expanded(flex: 2, child: amountField!),
               if (removeButton != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 4, top: 6),

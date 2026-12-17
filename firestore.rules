@@ -17,7 +17,8 @@ service cloud.firestore {
         && (
           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
           || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == null
-        );
+        )
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active != false;
     }
 
     function validAmounts(data) {
