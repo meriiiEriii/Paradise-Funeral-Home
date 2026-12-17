@@ -396,12 +396,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     }).toList();
 
     final invalidItem = packageItems.indexWhere(
-      (i) => i.name.isEmpty || i.amount <= 0,
+      (i) => i.name.isEmpty || i.amount < 0,
     );
     if (invalidItem != -1) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Every item needs a name and valid amount'),
+          content: Text('Every item needs a name and an amount of 0 or more'),
         ),
       );
       return;

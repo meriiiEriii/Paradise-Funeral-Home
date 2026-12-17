@@ -112,12 +112,10 @@ class _PackageEditorDialogState extends State<_PackageEditorDialog> {
     for (var i = 0; i < _itemNameCtrls.length; i++) {
       final itemName = _itemNameCtrls[i].text.trim();
       final amount = double.tryParse(_itemAmountCtrls[i].text.trim()) ?? 0;
-      if (itemName.isEmpty && amount <= 0) continue;
-      if (itemName.isEmpty || amount <= 0) {
+      if (itemName.isEmpty && amount < 0) continue;
+      if (itemName.isEmpty || amount < 0) {
         setState(
-          () => _error =
-              'Every item needs a name and an amount greater '
-              'than zero.',
+          () => _error = 'Every item needs a name and an amount of 0 or more.',
         );
         return;
       }

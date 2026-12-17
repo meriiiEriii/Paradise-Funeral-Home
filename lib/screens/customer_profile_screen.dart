@@ -185,10 +185,10 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       final itemAmount = double.tryParse(entry.amountCtrl.text.trim()) ?? 0;
       final isBlank = itemName.isEmpty && entry.amountCtrl.text.trim().isEmpty;
       if (isBlank) continue;
-      if (itemName.isEmpty || itemAmount <= 0) {
+      if (itemName.isEmpty || itemAmount < 0) {
         setState(
           () => _editError =
-              'Every package item needs a name and a valid amount.',
+              'Every package item needs a name and an amount of 0 or more.',
         );
         return;
       }
@@ -388,29 +388,6 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         children: [
           Row(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    _initials(customer.name),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,14 +417,13 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Flexible(
-                child: CustomerStatusBadge(
-                  customer: customer,
-                  onGradient: true,
-                  awaitingApproval: widget.store.pendingApprovalCustomerIds
-                      .contains(customer.id),
-                ),
+              const SizedBox(width: 12),
+              CustomerStatusBadge(
+                customer: customer,
+                onGradient: true,
+                large: true,
+                awaitingApproval: widget.store.pendingApprovalCustomerIds
+                    .contains(customer.id),
               ),
             ],
           ),
@@ -1783,16 +1759,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     );
   }
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return '?';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return (parts.first.substring(0, 1) + parts.last.substring(0, 1))
-        .toUpperCase();
-  }
-
   String _formatDate(DateTime date) {
-    final months = [
+    const months = [
       'Jan',
       'Feb',
       'Mar',

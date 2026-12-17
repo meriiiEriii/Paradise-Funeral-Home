@@ -472,6 +472,32 @@ void main() {
       expect(overdue.paymentStatus, PaymentStatus.overdue);
     });
 
+    test('a package item can cost zero pesos', () {
+      final store = CustomerStore();
+      final customer = Customer(
+        id: 'CUS-9001',
+        name: 'Free Item Client',
+        address: 'A',
+        contactNumber: '09170000000',
+        items: [
+          PackageItem(name: 'Free urn', amount: 0),
+          PackageItem(name: 'Paid casket', amount: 1000),
+        ],
+        dueDate: DateTime.now().add(const Duration(days: 30)),
+      );
+
+      expect(
+        customer.items.first.amount,
+        0,
+        reason: 'a zero-peso item is stored as entered',
+      );
+      // The zero item adds nothing; the paid item drives the totals.
+      expect(customer.totalPackageCost, 1000);
+      expect(store.getCustomerById('CUS-9001'), isNull);
+      store.addCustomer(customer);
+      expect(store.getCustomerById('CUS-9001'), isNotNull);
+    });
+
     test('customer lists show the newest customers first', () async {
       final store = CustomerStore();
       await store.addCustomer(

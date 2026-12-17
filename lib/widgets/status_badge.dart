@@ -20,11 +20,15 @@ class CustomerStatusBadge extends StatelessWidget {
   /// the admin's approval.
   final bool awaitingApproval;
 
+  /// The larger presentation used on detail pages.
+  final bool large;
+
   const CustomerStatusBadge({
     super.key,
     required this.customer,
     this.onGradient = false,
     this.awaitingApproval = false,
+    this.large = false,
   });
 
   @override
@@ -43,10 +47,12 @@ class CustomerStatusBadge extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: large
+            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 7)
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(large ? 9 : 7),
           border: Border.all(color: border),
         ),
         child: Text(
@@ -56,7 +62,7 @@ class CustomerStatusBadge extends StatelessWidget {
           softWrap: false,
           style: TextStyle(
             color: foreground,
-            fontSize: 10,
+            fontSize: large ? 13 : 10,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.2,
           ),
