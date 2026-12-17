@@ -466,8 +466,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
             child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
+              child: ResponsiveWidth(
+                maxCap: kFormContentCap,
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -897,8 +897,8 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
+            child: ResponsiveWidth(
+              maxCap: kFormContentCap,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final compact = constraints.maxWidth < 620;

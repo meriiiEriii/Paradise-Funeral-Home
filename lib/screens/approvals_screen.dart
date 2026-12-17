@@ -164,8 +164,8 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
           child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 960),
+            child: ResponsiveWidth(
+              maxCap: kTableContentCap,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -214,8 +214,8 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
 
   Widget _buildRequests(List<DiscountRequest> requests) {
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
+      child: ResponsiveWidth(
+        maxCap: kTableContentCap,
         child: requests.isEmpty
             ? ListView(
                 padding: const EdgeInsets.all(20),
@@ -249,8 +249,8 @@ class _ApprovalsScreenState extends State<ApprovalsScreen>
 
   Widget _buildHistory(List<DiscountRequest> history) {
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
+      child: ResponsiveWidth(
+        maxCap: kTableContentCap,
         child: history.isEmpty
             ? ListView(
                 padding: const EdgeInsets.all(20),

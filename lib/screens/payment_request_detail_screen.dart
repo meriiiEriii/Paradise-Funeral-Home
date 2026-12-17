@@ -60,8 +60,8 @@ class _PaymentRequestDetailScreenState
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
+          child: ResponsiveWidth(
+            maxCap: kTableContentCap,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

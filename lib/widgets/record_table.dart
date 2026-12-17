@@ -75,16 +75,22 @@ class RecordTable extends StatefulWidget {
 class _RecordTableState extends State<RecordTable> {
   int? _hoveredRow;
 
+  /// How much the client's text-size setting enlarges fixed pixel sizes,
+  /// so columns and minimum widths grow with the text instead of clipping.
+  double _scale(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) / 10;
+
   @override
   Widget build(BuildContext context) {
+    final scale = _scale(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final available = constraints.maxWidth;
-        if (available.isFinite && available < widget.minWidth) {
+        if (available.isFinite && available < widget.minWidth * scale) {
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
-              width: widget.minWidth,
+              width: widget.minWidth * scale,
               child: _buildTable(context),
             ),
           );
@@ -197,7 +203,7 @@ class _RecordTableState extends State<RecordTable> {
 
     return column.flex > 0
         ? Expanded(flex: column.flex, child: content)
-        : SizedBox(width: column.width, child: content);
+        : SizedBox(width: column.width * _scale(context), child: content);
   }
 
   Widget _buildRow(BuildContext context, int rowIndex) {
@@ -230,7 +236,11 @@ class _RecordTableState extends State<RecordTable> {
               for (var index = 0; index < widget.columns.length; index++) ...[
                 if (index > 0)
                   SizedBox(width: columnGap + widget.columns[index].gapBefore),
-                _buildCell(widget.columns[index], widget.rows[rowIndex][index]),
+                _buildCell(
+                  context,
+                  widget.columns[index],
+                  widget.rows[rowIndex][index],
+                ),
               ],
             ],
           ),
@@ -239,20 +249,20 @@ class _RecordTableState extends State<RecordTable> {
     );
   }
 
-  Widget _buildCell(RecordColumn column, Widget child) {
+  Widget _buildCell(BuildContext context, RecordColumn column, Widget child) {
     if (column.numeric) {
       return Expanded(
         flex: column.flex > 0 ? column.flex : 0,
         child: column.flex > 0
             ? Align(alignment: Alignment.centerRight, child: child)
             : SizedBox(
-                width: column.width,
+                width: column.width * _scale(context),
                 child: Align(alignment: Alignment.centerRight, child: child),
               ),
       );
     }
     return column.flex > 0
         ? Expanded(flex: column.flex, child: child)
-        : SizedBox(width: column.width, child: child);
+        : SizedBox(width: column.width * _scale(context), child: child);
   }
 }

@@ -16,6 +16,8 @@ class SettingsScreen extends StatefulWidget {
   final AppPreferences? preferences;
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onSetThemeMode;
+  final double textScale;
+  final ValueChanged<double> onTextScaleChanged;
   final VoidCallback onSignOut;
 
   const SettingsScreen({
@@ -25,6 +27,8 @@ class SettingsScreen extends StatefulWidget {
     this.preferences,
     required this.themeMode,
     required this.onSetThemeMode,
+    required this.textScale,
+    required this.onTextScaleChanged,
     required this.onSignOut,
   });
 
@@ -104,8 +108,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+        child: ResponsiveWidth(
+          maxCap: kSettingsContentCap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -181,11 +185,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 context,
                 icon: Icons.dark_mode_outlined,
                 title: 'Appearance',
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _themeOption(context, ThemeMode.light)),
-                    const SizedBox(width: 10),
-                    Expanded(child: _themeOption(context, ThemeMode.dark)),
+                    Row(
+                      children: [
+                        Expanded(child: _themeOption(context, ThemeMode.light)),
+                        const SizedBox(width: 10),
+                        Expanded(child: _themeOption(context, ThemeMode.dark)),
+                      ],
+                    ),
+                    const Divider(height: 20),
+                    Text(
+                      'Text size',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      'Affects this device only.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        const SizedBox(
+                          width: 40,
+                          child: Text('A', textAlign: TextAlign.center),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: widget.textScale,
+                            min: 1.0,
+                            max: 1.3,
+                            divisions: 6,
+                            label: '${(widget.textScale * 100).round()}%',
+                            onChanged: (value) =>
+                                widget.onTextScaleChanged(value),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 48,
+                          child: Text(
+                            'A',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleLarge,
+                          ),
+                        ),
+                        SizedBox(
+                          width: 46,
+                          child: Text(
+                            '${(widget.textScale * 100).round()}%',
+                            textAlign: TextAlign.right,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: palette.muted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

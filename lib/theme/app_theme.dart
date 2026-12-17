@@ -8,6 +8,65 @@ const double kContentMaxWidth = 1240;
 /// The shared horizontal gutter used by those screens.
 const double kContentGutter = 20;
 
+/// How wide page content may become on large monitors: table and
+/// monitoring pages fill the screen up to this cap, and center beyond it
+/// so nothing stretches absurdly.
+const double kTableContentCap = 2000;
+
+/// The cap for forms and detail pages, which read best a little narrower.
+const double kFormContentCap = 1600;
+
+/// The cap for the Settings page (preference rows).
+const double kSettingsContentCap = 900;
+
+/// The content width a page should use: it fills the available width up
+/// to [maxCap] on large monitors, and centers beyond it.
+double kResponsiveMaxWidth(double available, double maxCap) =>
+    available < maxCap ? available : maxCap;
+
+/// Centers and caps page content: it fills the available width up to
+/// [maxCap] on large monitors, and centers beyond it so nothing stretches.
+class ResponsiveCenter extends StatelessWidget {
+  final double maxCap;
+  final Widget child;
+
+  const ResponsiveCenter({
+    super.key,
+    required this.maxCap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ResponsiveWidth(maxCap: maxCap, child: child),
+    );
+  }
+}
+
+/// Caps a widget's width to the available space up to [maxCap] - a drop-in
+/// replacement for a fixed-width ConstrainedBox.
+class ResponsiveWidth extends StatelessWidget {
+  final double maxCap;
+  final Widget child;
+
+  const ResponsiveWidth({super.key, required this.maxCap, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: kResponsiveMaxWidth(constraints.maxWidth, maxCap),
+          ),
+          child: child,
+        );
+      },
+    );
+  }
+}
+
 class AppColors {
   AppColors._();
 

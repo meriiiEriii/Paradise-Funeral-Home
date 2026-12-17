@@ -312,8 +312,8 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1180),
+          child: ResponsiveWidth(
+            maxCap: kFormContentCap,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -441,11 +441,13 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 ),
               ),
               const SizedBox(width: 10),
-              CustomerStatusBadge(
-                customer: customer,
-                onGradient: true,
-                awaitingApproval: widget.store.pendingApprovalCustomerIds
-                    .contains(customer.id),
+              Flexible(
+                child: CustomerStatusBadge(
+                  customer: customer,
+                  onGradient: true,
+                  awaitingApproval: widget.store.pendingApprovalCustomerIds
+                      .contains(customer.id),
+                ),
               ),
             ],
           ),
@@ -926,14 +928,17 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         children: [
           Row(
             children: [
-              Text(
-                'Payment progress',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: palette.muted,
-                  fontSize: 11.5,
+              Expanded(
+                child: Text(
+                  'Payment progress',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.muted,
+                    fontSize: 11.5,
+                  ),
                 ),
               ),
-              const Spacer(),
               Text(
                 '${(progress * 100).toStringAsFixed(0)}%',
                 style: theme.textTheme.labelLarge?.copyWith(
@@ -1552,10 +1557,12 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
   }
 
   Widget _buildActions(BuildContext context) {
-    // The compact, minimal button style shared by all three actions.
+    // The compact, minimal button style shared by all three actions. The
+    // minimum height follows the client's text-size setting.
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     ButtonStyle compactStyle(TextTheme textTheme) => ElevatedButton.styleFrom(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      minimumSize: const Size(0, 36),
+      minimumSize: Size(0, 36 * scale),
       textStyle: textTheme.labelMedium?.copyWith(
         fontWeight: FontWeight.w600,
         fontSize: 12,
@@ -1580,7 +1587,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ? OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              minimumSize: const Size(0, 36),
+              minimumSize: Size(0, 36 * scale),
               textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
@@ -1596,7 +1603,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ? OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              minimumSize: const Size(0, 36),
+              minimumSize: Size(0, 36 * scale),
               textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
@@ -1611,7 +1618,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
         ? OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              minimumSize: const Size(0, 36),
+              minimumSize: Size(0, 36 * scale),
               textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 fontSize: 12,

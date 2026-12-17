@@ -153,11 +153,9 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
             kContentGutter,
             0,
           ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1120),
-              child: _buildToolbar(),
-            ),
+          child: ResponsiveCenter(
+            maxCap: kTableContentCap,
+            child: _buildToolbar(),
           ),
         ),
         Expanded(child: _buildResults()),
@@ -290,89 +288,87 @@ class _SearchCustomerScreenState extends State<SearchCustomerScreen> {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-        child: Card(
-          margin: const EdgeInsets.fromLTRB(
-            kContentGutter,
-            16,
-            kContentGutter,
-            24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 420;
-                    return Row(
-                      children: [
-                        Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.09,
-                            ),
-                            borderRadius: BorderRadius.circular(9),
+    return ResponsiveCenter(
+      maxCap: kTableContentCap,
+      child: Card(
+        margin: const EdgeInsets.fromLTRB(
+          kContentGutter,
+          16,
+          kContentGutter,
+          24,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 420;
+                  return Row(
+                    children: [
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.09,
                           ),
-                          child: Icon(
-                            Icons.table_rows_rounded,
-                            size: 17,
-                            color: theme.colorScheme.primary,
-                          ),
+                          borderRadius: BorderRadius.circular(9),
                         ),
-                        const SizedBox(width: 10),
-                        if (!compact)
-                          const Expanded(
-                            child: Text(
-                              'Masterlist',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.surfaceAlt,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: palette.border),
-                          ),
+                        child: Icon(
+                          Icons.table_rows_rounded,
+                          size: 17,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      if (!compact)
+                        const Expanded(
                           child: Text(
-                            '${_results.length}',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: palette.muted,
-                              fontSize: 10.5,
-                            ),
+                            'Masterlist',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: palette.surfaceAlt,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: palette.border),
+                        ),
+                        child: Text(
+                          '${_results.length}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.muted,
+                            fontSize: 10.5,
                           ),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  );
+                },
               ),
-              Divider(height: 1, color: palette.border),
-              Expanded(
-                child: CustomerTable(
-                  customers: _results,
-                  sortColumnIndex: _sortColumnIndex,
-                  sortAscending: _sortAscending,
-                  onSort: _onSort,
-                  onRowTap: _openProfile,
-                  pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
-                ),
+            ),
+            Divider(height: 1, color: palette.border),
+            Expanded(
+              child: CustomerTable(
+                customers: _results,
+                sortColumnIndex: _sortColumnIndex,
+                sortAscending: _sortAscending,
+                onSort: _onSort,
+                onRowTap: _openProfile,
+                pendingApprovalIds: widget.store.pendingApprovalCustomerIds,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

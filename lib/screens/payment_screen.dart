@@ -153,8 +153,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final content = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
       child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
+        child: ResponsiveWidth(
+          maxCap: kFormContentCap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

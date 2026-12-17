@@ -11,6 +11,7 @@ class AppPreferences {
   static const _customersKey = 'cipms.customers.v1';
   static const _customersImportedKey = 'cipms.customers.imported.v1';
   static const _themeKey = 'cipms.theme.v1';
+  static const _textScaleKey = 'cipms.textScale.v1';
   static const _draftsKey = 'cipms.drafts.v1';
   static const _prefEmailKey = 'cipms.prefs.email.v1';
   static const _prefInAppKey = 'cipms.prefs.inapp.v1';
@@ -95,6 +96,26 @@ class AppPreferences {
     }
   }
 
+  /// The text scale chosen on this device, capped between 1.0 and 1.3.
+  double loadTextScale() {
+    final double stored;
+    try {
+      stored = _prefs.getDouble(_textScaleKey) ?? 1.15;
+    } catch (error) {
+      debugPrint('Could not read the saved text size: $error');
+      return 1.15;
+    }
+    return stored.clamp(1.0, 1.3);
+  }
+
+  Future<void> saveTextScale(double scale) async {
+    try {
+      await _prefs.setDouble(_textScaleKey, scale.clamp(1.0, 1.3));
+    } catch (error) {
+      debugPrint('Could not persist the text size preference: $error');
+    }
+  }
+
   /// Unfinished New Customer forms saved on this device.
   List<CustomerDraft> loadDrafts() {
     final String? raw;
@@ -110,8 +131,7 @@ class AppPreferences {
       return decoded
           .whereType<Map>()
           .map(
-            (item) =>
-                CustomerDraft.fromJson(Map<String, dynamic>.from(item)),
+            (item) => CustomerDraft.fromJson(Map<String, dynamic>.from(item)),
           )
           .toList();
     } catch (_) {

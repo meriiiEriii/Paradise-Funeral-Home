@@ -1654,7 +1654,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Archived account'), findsOneWidget);
 
-      // Restore asks for permission first.
+      // Restore asks for permission first. The archive card sits below the
+      // fold, so drag the page to bring it into view.
+      await tester.dragFrom(const Offset(700, 500), const Offset(0, -260));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Restore to active accounts'));
       await tester.pumpAndSettle();
       expect(find.text('Restore to active accounts?'), findsOneWidget);
@@ -1683,6 +1686,8 @@ void main() {
       await tester.tap(find.text('Gone Client'));
       await tester.pumpAndSettle();
 
+      await tester.dragFrom(const Offset(700, 500), const Offset(0, -260));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete permanently'));
       await tester.pumpAndSettle();
       expect(find.text('Delete permanently?'), findsOneWidget);

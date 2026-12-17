@@ -282,9 +282,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontal = constraints.maxWidth >= 720 ? kContentGutter : 16.0;
-        final contentWidth = constraints.maxWidth > kContentMaxWidth
-            ? kContentMaxWidth
-            : constraints.maxWidth;
+        final contentWidth = kResponsiveMaxWidth(
+          constraints.maxWidth,
+          kTableContentCap,
+        );
         final scrollingPage =
             constraints.maxWidth < 900 || constraints.maxHeight < 640;
 

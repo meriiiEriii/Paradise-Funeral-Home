@@ -174,6 +174,18 @@ void main() {
           await tester.pumpAndSettle();
         }
       }
+      if (find.text(label).evaluate().isEmpty) {
+        // The larger default text can push lower nav items below the
+        // drawer's fold; scroll the drawer to reach them.
+        await tester.dragFrom(const Offset(150, 500), const Offset(0, -140));
+        await tester.pumpAndSettle();
+      }
+      if (find.text(label).evaluate().isEmpty) {
+        // The larger default text can push lower nav items below the
+        // drawer's fold; scroll the drawer to reach them.
+        await tester.dragFrom(const Offset(150, 500), const Offset(0, -140));
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(find.text(label).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(label).last);
@@ -236,6 +248,12 @@ void main() {
           await tester.pumpAndSettle();
         }
       }
+      if (find.text(label).evaluate().isEmpty) {
+        // The larger default text can push lower nav items below the
+        // drawer's fold; scroll the drawer to reach them.
+        await tester.dragFrom(const Offset(150, 500), const Offset(0, -140));
+        await tester.pumpAndSettle();
+      }
       await tester.ensureVisible(find.text(label).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(label).last);
@@ -282,7 +300,12 @@ void main() {
     await tester.tap(find.text('Maria Santos'));
     await tester.pumpAndSettle();
     expect(find.text('Customer Profile'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final ex = tester.takeException();
+    if (ex is FlutterError) {
+      // ignore: avoid_print
+      print(ex.diagnostics.map((d) => d.toStringDeep()).join('\n'));
+    }
+    expect(ex, isNull);
 
     await tester.ensureVisible(find.text('Record Payment'));
     await tester.pumpAndSettle();

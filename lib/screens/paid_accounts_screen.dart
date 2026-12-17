@@ -56,36 +56,34 @@ class _PaidAccountsScreenState extends State<PaidAccountsScreen> {
         kContentGutter,
         28,
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PageHeader(
-                icon: Icons.task_alt_outlined,
-                title: widget.user.isAdmin
-                    ? 'Fully Paid (Pending approvals)'
-                    : 'Paid (Pending admin approvals)',
-              ),
-              const SizedBox(height: 20),
-              if (paid.isEmpty)
-                Card(
-                  child: EmptyState(
-                    icon: Icons.task_alt_rounded,
-                    title: 'No paid accounts to review',
-                    message:
-                        'When a customer finishes paying, the account moves '
-                        'here for your final check before archiving.',
-                  ),
-                )
-              else
-                for (final customer in paid) ...[
-                  _buildPaidCard(customer),
-                  const SizedBox(height: 14),
-                ],
-            ],
-          ),
+      child: ResponsiveCenter(
+        maxCap: kTableContentCap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PageHeader(
+              icon: Icons.task_alt_outlined,
+              title: widget.user.isAdmin
+                  ? 'Fully Paid (Pending approvals)'
+                  : 'Paid (Pending admin approvals)',
+            ),
+            const SizedBox(height: 20),
+            if (paid.isEmpty)
+              Card(
+                child: EmptyState(
+                  icon: Icons.task_alt_rounded,
+                  title: 'No paid accounts to review',
+                  message:
+                      'When a customer finishes paying, the account moves '
+                      'here for your final check before archiving.',
+                ),
+              )
+            else
+              for (final customer in paid) ...[
+                _buildPaidCard(customer),
+                const SizedBox(height: 14),
+              ],
+          ],
         ),
       ),
     );
@@ -842,10 +840,11 @@ class _PaidAccountDetailScreenState extends State<PaidAccountDetailScreen> {
   }
 
   Widget _buildApproveAction(BuildContext context, Customer customer) {
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     return ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        minimumSize: const Size(0, 44),
+        minimumSize: Size(0, 44 * scale),
       ),
       onPressed: _approving ? null : () => _approve(customer),
       icon: _approving

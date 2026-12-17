@@ -279,84 +279,82 @@ class _CompletedArchiveScreenState extends State<CompletedArchiveScreen> {
     final theme = Theme.of(context);
     final palette = AppPalette.of(context);
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-        child: Card(
-          margin: const EdgeInsets.fromLTRB(
-            kContentGutter,
-            16,
-            kContentGutter,
-            24,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: palette.success.withValues(alpha: 0.09),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Icon(
-                        Icons.table_rows_rounded,
-                        size: 17,
-                        color: palette.success,
+    return ResponsiveCenter(
+      maxCap: kTableContentCap,
+      child: Card(
+        margin: const EdgeInsets.fromLTRB(
+          kContentGutter,
+          16,
+          kContentGutter,
+          24,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: palette.success.withValues(alpha: 0.09),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      Icons.table_rows_rounded,
+                      size: 17,
+                      color: palette.success,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Archived Accounts',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: palette.surfaceAlt,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: palette.border),
+                    ),
+                    child: Text(
+                      '${_results.length}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.muted,
+                        fontSize: 10.5,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Archived Accounts',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.surfaceAlt,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: palette.border),
-                      ),
-                      child: Text(
-                        '${_results.length}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: palette.muted,
-                          fontSize: 10.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Divider(height: 1, color: palette.border),
-              Expanded(
-                child: _results.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.person_off_outlined,
-                        title: 'No matching records',
-                        message: 'Try a different name, address, or ID.',
-                      )
-                    : ArchiveTable(
-                        customers: _results,
-                        sortColumnIndex: _sortColumnIndex,
-                        sortAscending: _sortAscending,
-                        onSort: _onSort,
-                        onRowTap: _openProfile,
-                      ),
-              ),
-            ],
-          ),
+            ),
+            Divider(height: 1, color: palette.border),
+            Expanded(
+              child: _results.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.person_off_outlined,
+                      title: 'No matching records',
+                      message: 'Try a different name, address, or ID.',
+                    )
+                  : ArchiveTable(
+                      customers: _results,
+                      sortColumnIndex: _sortColumnIndex,
+                      sortAscending: _sortAscending,
+                      onSort: _onSort,
+                      onRowTap: _openProfile,
+                    ),
+            ),
+          ],
         ),
       ),
     );

@@ -63,6 +63,8 @@ class CIPMSApp extends StatefulWidget {
   final AppPreferences? preferences;
   final ThemeMode initialThemeMode;
   final ValueChanged<ThemeMode>? onThemeChanged;
+  final double initialTextScale;
+  final ValueChanged<double>? onTextScaleChanged;
   final String initialLocation;
 
   const CIPMSApp({
@@ -72,6 +74,8 @@ class CIPMSApp extends StatefulWidget {
     this.preferences,
     this.initialThemeMode = ThemeMode.light,
     this.onThemeChanged,
+    this.initialTextScale = 1.15,
+    this.onTextScaleChanged,
     this.initialLocation = '/dashboard',
   });
 
@@ -81,6 +85,7 @@ class CIPMSApp extends StatefulWidget {
 
 class _CIPMSAppState extends State<CIPMSApp> {
   late ThemeMode _themeMode;
+  late double _textScale;
   late final GoRouter _router;
 
   bool get _isDark => _themeMode == ThemeMode.dark;
@@ -89,6 +94,7 @@ class _CIPMSAppState extends State<CIPMSApp> {
   void initState() {
     super.initState();
     _themeMode = widget.initialThemeMode;
+    _textScale = widget.initialTextScale;
     _router = _buildRouter();
     _lastAccountUid = widget.session.accountUser?.uid;
     widget.session.addListener(_onSessionChanged);
@@ -284,6 +290,8 @@ class _CIPMSAppState extends State<CIPMSApp> {
                     preferences: widget.preferences,
                     themeMode: _themeMode,
                     onSetThemeMode: _setThemeMode,
+                    textScale: _textScale,
+                    onTextScaleChanged: _setTextScale,
                     onSignOut: () => session.signOut(),
                   ),
                 );
@@ -425,6 +433,12 @@ class _CIPMSAppState extends State<CIPMSApp> {
     );
   }
 
+  void _setTextScale(double scale) {
+    if (_textScale == scale) return;
+    setState(() => _textScale = scale);
+    widget.onTextScaleChanged?.call(scale);
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
@@ -433,6 +447,16 @@ class _CIPMSAppState extends State<CIPMSApp> {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: _themeMode,
+      builder: (context, child) {
+        // Every text in the app - labels, buttons, capsules, rows - scales
+        // with the client's chosen text size.
+        return MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(_textScale)),
+          child: child!,
+        );
+      },
       routerConfig: _router,
     );
   }

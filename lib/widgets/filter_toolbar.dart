@@ -101,6 +101,10 @@ class _FilterToolbarState extends State<FilterToolbar> {
     );
   }
 
+  /// How much the client text-size setting enlarges fixed pixel sizes.
+  double _scale(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) / 10;
+
   /// The compact filter icon; a dot marks it while filters are active.
   Widget _buildFilterButton(ThemeData theme, AppPalette palette) {
     final scheme = theme.colorScheme;
@@ -114,8 +118,8 @@ class _FilterToolbarState extends State<FilterToolbar> {
             borderRadius: BorderRadius.circular(8),
             onTap: () => setState(() => _open = !_open),
             child: Container(
-              height: 34,
-              width: 34,
+              height: 34 * _scale(context),
+              width: 34 * _scale(context),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
@@ -189,7 +193,7 @@ class FilterDropdown extends StatelessWidget {
     final palette = AppPalette.of(context);
 
     return Container(
-      height: 34,
+      height: 34 * MediaQuery.textScalerOf(context).scale(10) / 10,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -255,7 +259,7 @@ class FilterDateChip extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Container(
-      height: 34,
+      height: 34 * MediaQuery.textScalerOf(context).scale(10) / 10,
       padding: const EdgeInsets.fromLTRB(8, 2, 2, 2),
       decoration: BoxDecoration(
         color: selected ? palette.brandSoft : theme.colorScheme.surface,

@@ -56,33 +56,31 @@ class _DelayedAccountsScreenState extends State<DelayedAccountsScreen> {
         kContentGutter,
         28,
       ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kContentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const PageHeader(
-                icon: Icons.warning_amber_rounded,
-                title: 'Delayed Accounts',
-              ),
-              const SizedBox(height: 20),
-              if (delayed.isEmpty)
-                Card(
-                  child: EmptyState(
-                    icon: Icons.check_circle_outline_rounded,
-                    title: 'No delayed accounts',
-                    message:
-                        'Every monitored account is currently in good standing. Accounts that pass their due date appear here automatically.',
-                  ),
-                )
-              else
-                for (final customer in delayed) ...[
-                  _buildDelayedRow(customer),
-                  const SizedBox(height: 10),
-                ],
-            ],
-          ),
+      child: ResponsiveCenter(
+        maxCap: kTableContentCap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const PageHeader(
+              icon: Icons.warning_amber_rounded,
+              title: 'Delayed Accounts',
+            ),
+            const SizedBox(height: 20),
+            if (delayed.isEmpty)
+              Card(
+                child: EmptyState(
+                  icon: Icons.check_circle_outline_rounded,
+                  title: 'No delayed accounts',
+                  message:
+                      'Every monitored account is currently in good standing. Accounts that pass their due date appear here automatically.',
+                ),
+              )
+            else
+              for (final customer in delayed) ...[
+                _buildDelayedRow(customer),
+                const SizedBox(height: 10),
+              ],
+          ],
         ),
       ),
     );
